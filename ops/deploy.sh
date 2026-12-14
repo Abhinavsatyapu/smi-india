@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Deploy dashboard + Worker to Cloudflare, make sure the D1 schema and login secrets exist, then verify the gate.
 # Env: CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID, INDIA_LOGIN_PASSWORD, SMI_URL. Never prints secret values.
+# Token needs Account > Workers Scripts: Edit and Account > D1: Edit (template "Edit Cloudflare Workers" + D1).
 set -uo pipefail
 cd "$(dirname "$0")/.."
 [ -n "${CLOUDFLARE_API_TOKEN:-}" ] || { echo "::error::Add the CLOUDFLARE_API_TOKEN repo secret"; exit 1; }
