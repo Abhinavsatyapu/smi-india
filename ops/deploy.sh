@@ -12,7 +12,7 @@ if ! printf %s "${CLOUDFLARE_ACCOUNT_ID:-}" | grep -Eq '^[0-9a-fA-F]{32}$'; then
   unset CLOUDFLARE_ACCOUNT_ID
 fi
 W="npx --yes wrangler@4"
-LOG=/tmp/deploy.log; : > $LOG
+LOG=/tmp/deploy.log; : > $LOG; : > /tmp/probe.log
 API=https://api.cloudflare.com/client/v4
 AUTH="Authorization: Bearer ${CLOUDFLARE_API_TOKEN}"
 cfjson() { python3 -c 'import json,sys
@@ -22,19 +22,19 @@ except Exception as e: print("unparseable", e)'; }
 # resolve the account ID from the token if the secret is missing/malformed
 if [ -z "${CLOUDFLARE_ACCOUNT_ID:-}" ]; then
   ACC=$(curl -s -H "$AUTH" "$API/accounts?per_page=5" | python3 -c 'import json,sys; d=json.load(sys.stdin); r=d.get("result") or []; print(r[0]["id"] if len(r)==1 else "")' 2>/dev/null || true)
-  echo "accounts visible to token: $( [ -n "$ACC" ] && echo 1 || echo 'none or several')" | tee -a $LOG
+  echo "accounts visible to token: $( [ -n "$ACC" ] && echo 1 || echo 'none or several')" | tee -a $LOG /tmp/probe.log
   [ -n "$ACC" ] && export CLOUDFLARE_ACCOUNT_ID=$ACC
 fi
 if [ -n "${CLOUDFLARE_ACCOUNT_ID:-}" ]; then
-  echo "token verify: $(curl -s -H "$AUTH" "$API/user/tokens/verify" | cfjson)" | tee -a $LOG
-  echo "probe US worker settings (read): $(curl -s -H "$AUTH" "$API/accounts/$CLOUDFLARE_ACCOUNT_ID/workers/scripts/smart-money-intel/settings" | cfjson)" | tee -a $LOG
+  echo "token verify: $(curl -s -H "$AUTH" "$API/user/tokens/verify" | cfjson)" | tee -a $LOG /tmp/probe.log
+  echo "probe US worker settings (read): $(curl -s -H "$AUTH" "$API/accounts/$CLOUDFLARE_ACCOUNT_ID/workers/scripts/smart-money-intel/settings" | cfjson)" | tee -a $LOG /tmp/probe.log
   ST=$(curl -s -o /tmp/s.json -w '%{http_code}' -H "$AUTH" "$API/accounts/$CLOUDFLARE_ACCOUNT_ID/workers/scripts/smi-india/settings")
-  echo "smi-india exists? http $ST $(cfjson < /tmp/s.json)" | tee -a $LOG
+  echo "smi-india exists? http $ST $(cfjson < /tmp/s.json)" | tee -a $LOG /tmp/probe.log
   if [ "$ST" != 200 ]; then
     printf 'export default { async fetch() { return new Response("SMI India is deploying", { status: 503 }); } };\n' > /tmp/ph.js
     echo "create placeholder: $(curl -s -X PUT -H "$AUTH" "$API/accounts/$CLOUDFLARE_ACCOUNT_ID/workers/scripts/smi-india" \
       -F 'metadata={"main_module":"index.js","compatibility_date":"2026-12-01"};type=application/json' \
-      -F 'index.js=@/tmp/ph.js;type=application/javascript+module' | cfjson)" | tee -a $LOG
+      -F 'index.js=@/tmp/ph.js;type=application/javascript+module' | cfjson)" | tee -a $LOG /tmp/probe.log
   fi
 fi
 rm -rf site-build && mkdir -p site-build && cp -r web/. site-build/
