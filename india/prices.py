@@ -1,0 +1,116 @@
+"""Daily OHLCV for NSE stocks via yfinance (SYMBOL.NS). Free, unofficial, end-of-day.
+
+Parquet cache (long format) so later runs fetch only recent bars. Close is split-adjusted, not dividend-adjusted
+(auto_adjust=False) so cached history stays consistent; tickers whose overlapping closes disagree (new split /
+bonus issue - common on NSE) are re-fetched in full.
+"""
+from __future__ import annotations
+
+import time
+from datetime import timedelta
+
+import pandas as pd
+import yfinance as yf
+
+from .util import CACHE, log, now_ist
+
+FIELDS = ["Open", "High", "Low", "Close", "Volume"]
+SESSION_DONE = (15, 45)   # NSE closes 15:30 IST; give Yahoo 15 min to settle the daily bar
+
+
+def _download(tickers: list[str], period: str, chunk: int = 100, pause: float = 1.0) -> pd.DataFrame:
+    frames = []
+    for i in range(0, len(tickers), chunk):
+        batch = tickers[i:i + chunk]
+        d = None
+        for attempt in range(3):
+            try:
+                d = yf.download(batch, period=period, interval="1d", auto_adjust=False,
+                                group_by="ticker", threads=True, progress=False, timeout=30)
+                break
+            except Exception as e:  # noqa: BLE001
+                log.warning("yf batch %d failed (%s), retry %d", i, e, attempt)
+                time.sleep(5 * (attempt + 1))
+        if d is None or d.empty:
+            continue
+        if not isinstance(d.columns, pd.MultiIndex):
+            d.columns = pd.MultiIndex.from_product([[batch[0]], d.columns])
+        long = d.stack(level=0, future_stack=True).reset_index()
+        long.columns = ["date", "ticker"] + list(long.columns[2:])
+        long = long[["date", "ticker"] + [c for c in FIELDS if c in long.columns]]
+        long = long.dropna(subset=["Close"])
+        frames.append(long)
+        log.info("prices: %d/%d tickers fetched", min(i + chunk, len(tickers)), len(tickers))
+        time.sleep(pause)
+    if not frames:
+        return pd.DataFrame(columns=["date", "ticker"] + FIELDS)
+    out = pd.concat(frames, ignore_index=True)
+    out["date"] = pd.to_datetime(out["date"]).dt.tz_localize(None).dt.normalize()
+    return out
+
+
+def drop_incomplete_session(df: pd.DataFrame) -> tuple[pd.DataFrame, str | None]:
+    """If run during the NSE session (or before Yahoo settles), drop today's partial bar."""
+    now = now_ist()
+    today = pd.Timestamp(now.date())
+    if now.weekday() < 5 and (now.hour, now.minute) < SESSION_DONE and len(df) and (df["date"] == today).any():
+        return df[df["date"] < today], today.date().isoformat()
+    return df, None
+
+
+def load_prices(tickers: list[str], years: int = 3) -> tuple[pd.DataFrame, dict]:
+    CACHE.mkdir(parents=True, exist_ok=True)
+    path = CACHE / "prices.parquet"
+    status: dict = {"requested": len(tickers)}
+    cached = None
+    if path.exists():
+        try:
+            cached = pd.read_parquet(path)
+            status["cache_rows"] = len(cached)
+        except Exception as e:  # noqa: BLE001
+            log.warning("cache unreadable: %s", e)
+    full = f"{years}y"
+    if cached is not None and not cached.empty:
+        stale_days = (pd.Timestamp(now_ist().date()) - cached["date"].max()).days
+        have = set(cached["ticker"].unique())
+        new_t = [t for t in tickers if t not in have]
+        old_t = [t for t in tickers if t in have]
+        if stale_days > 20:
+            merged = _download(tickers, full)
+            status["mode"] = "full (cache too stale)"
+        else:
+            recent = _download(old_t, "1mo")
+            full_new = _download(new_t, full) if new_t else pd.DataFrame(columns=recent.columns)
+            ov = recent.merge(cached, on=["date", "ticker"], suffixes=("", "_c"))
+            ov["d"] = (ov["Close"] / ov["Close_c"] - 1).abs()
+            resplit = sorted(ov.loc[ov["d"] > 0.02, "ticker"].unique().tolist())
+            refetch = _download(resplit, full) if resplit else pd.DataFrame(columns=recent.columns)
+            base = cached[~cached["ticker"].isin(resplit)]
+            merged = pd.concat([base, recent, full_new, refetch], ignore_index=True)
+            merged = merged.drop_duplicates(["date", "ticker"], keep="last")
+            status["mode"] = f"incremental (new={len(new_t)}, resplit/bonus={len(resplit)})"
+    else:
+        merged = _download(tickers, full)
+        status["mode"] = "full"
+    cutoff = pd.Timestamp(now_ist().date()) - timedelta(days=int(years * 366))
+    merged = merged[(merged["date"] >= cutoff) & merged["ticker"].isin(set(tickers))]
+    merged, dropped = drop_incomplete_session(merged)
+    status["dropped_partial_session"] = dropped
+    for c in FIELDS:
+        merged[c] = merged[c].astype("float32")
+    merged = merged.sort_values(["ticker", "date"]).reset_index(drop=True)
+    try:
+        merged.to_parquet(path, index=False)
+    except Exception as e:  # noqa: BLE001
+        log.warning("cache write failed: %s", e)
+    status["tickers_with_data"] = int(merged["ticker"].nunique())
+    status["last_bar"] = merged["date"].max().date().isoformat() if len(merged) else None
+    return merged, status
+
+
+def to_panels(long: pd.DataFrame) -> dict[str, pd.DataFrame]:
+    panels = {}
+    for f in FIELDS:
+        panels[f[0]] = long.pivot(index="date", columns="ticker", values=f).sort_index().astype("float32")
+    panels["V"] = panels["V"].fillna(0)
+    return panels

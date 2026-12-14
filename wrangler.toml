@@ -1,0 +1,25 @@
+# SMI India - Cloudflare Worker (free plan): login gate + static dashboard + always-on live monitor.
+# Deployed by ops/deploy.sh from GitHub Actions (secrets CLOUDFLARE_API_TOKEN / CLOUDFLARE_ACCOUNT_ID).
+# Login secrets AUTH_USER / AUTH_PASS_HASH / SESSION_KEY live only in Cloudflare (set by ops/deploy.sh).
+name = "smi-india"
+main = "worker/index.js"
+compatibility_date = "2026-12-01"
+workers_dev = true
+
+[assets]
+directory = "./site-build"
+binding = "ASSETS"
+run_worker_first = true            # the login gate sees every request, including /data/*.json
+not_found_handling = "none"
+html_handling = "auto-trailing-slash"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "smi-india-live"
+database_id = "1cd48ff0-871d-4620-80e2-983a6f8b5c93"
+
+[triggers]
+crons = ["* * * * *"]              # every minute; the Worker throttles itself (1 min in session, 5 min pre/post, 30 min closed)
+
+[observability]
+enabled = true

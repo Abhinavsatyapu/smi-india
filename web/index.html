@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#13233A">
+<title>SMI India · NSE smart-money desk</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand"><span class="mark" aria-hidden="true"></span><span>SMI <b>India</b></span></div>
+  <nav class="tabs" role="tablist" aria-label="Sections">
+    <button role="tab" data-tab="desk" aria-selected="true">Desk</button>
+    <button role="tab" data-tab="scanner">Scanner</button>
+    <button role="tab" data-tab="flows">Flows</button>
+    <button role="tab" data-tab="early">Early</button>
+    <button role="tab" data-tab="sectors">Sectors</button>
+    <button role="tab" data-tab="method">Method</button>
+  </nav>
+  <div class="clock" id="clock" aria-live="polite"></div>
+</header>
+<div class="tape" id="tape" aria-label="Market tape"></div>
+<main>
+  <section id="tab-desk" class="tab"></section>
+  <section id="tab-scanner" class="tab" hidden></section>
+  <section id="tab-flows" class="tab" hidden></section>
+  <section id="tab-early" class="tab" hidden></section>
+  <section id="tab-sectors" class="tab" hidden></section>
+  <section id="tab-method" class="tab" hidden></section>
+</main>
+<aside class="drawer" id="drawer" hidden aria-modal="true" role="dialog" aria-labelledby="dr-title">
+  <div class="drawer-in">
+    <button class="close" id="dr-close" aria-label="Close">Close</button>
+    <div id="dr-body"></div>
+  </div>
+</aside>
+<script src="vendor/lightweight-charts.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

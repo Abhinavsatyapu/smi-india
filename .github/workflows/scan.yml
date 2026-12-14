@@ -1,0 +1,114 @@
+name: india-scan
+
+# All cron times are UTC. IST = UTC+5:30. Public repo -> GitHub Actions minutes are free.
+# The live monitor (prices + alerts every minute in NSE hours) runs on the Cloudflare Worker cron, not here.
+on:
+  schedule:
+    - cron: "30 14 * * 1-5"   # 20:00 IST full scan (NSE delivery, F&O, bulk/block, FII/DII files are out by then)
+    - cron: "30 17 * * 1-5"   # 23:00 IST refresh (catches late NSE files; reuses model and backtest)
+    - cron: "30 3 * * 0"      # Sunday 09:00 IST full scan + forced ML retrain
+  push:
+    branches: [main]
+    paths: ["india/**", "web/**", "worker/**", "wrangler.toml", "requirements.txt", ".github/workflows/scan.yml", "ops/**"]
+  workflow_dispatch:
+    inputs:
+      job:
+        description: "full | refresh | retrain"
+        default: full
+
+permissions:
+  contents: read
+
+concurrency:
+  group: india-scan
+  cancel-in-progress: false
+
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 170
+    env:
+      JOB: ${{ github.event_name == 'workflow_dispatch' && inputs.job || (github.event.schedule == '30 17 * * 1-5' && 'refresh' || (github.event.schedule == '30 3 * * 0' && 'retrain' || 'full')) }}
+      SMI_OUT: web/data
+      SMI_CACHE: datacache
+      SMI_URL: https://smi-india.satyapuabhinav1609.workers.dev
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: requirements.txt
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Install (pinned)
+        run: pip install -r requirements.txt
+
+      - name: Tests (offline pipeline on synthetic NSE files + Worker)
+        run: |
+          python -m pytest -q tests -p no:warnings
+          node tests/worker.test.mjs
+
+      - name: Restore cache (prices, NSE files, ML model, last published data)
+        uses: actions/cache/restore@v4
+        with:
+          path: datacache
+          key: india-${{ github.run_id }}
+          restore-keys: india-
+
+      - name: Bring back last good data
+        run: |
+          rm -rf /tmp/prev-data && mkdir -p web/data
+          if [ -d datacache/site-data ]; then cp -r datacache/site-data /tmp/prev-data && cp -r datacache/site-data/. web/data/; fi
+
+      - name: Run scan (retried once)
+        env:
+          ML_FORCE_RETRAIN: ${{ env.JOB == 'retrain' && '1' || '0' }}
+          SMI_LIGHT: ${{ env.JOB == 'refresh' && '1' || '0' }}
+        run: |
+          set -o pipefail
+          python -m india.run 2>&1 | tee /tmp/scan.log || { echo "::warning::scan failed - retrying in 60s"; sleep 60; python -m india.run 2>&1 | tee -a /tmp/scan.log; }
+
+      - name: Validate (keep serving last good data if the new scan is broken)
+        id: val
+        run: |
+          if python -m india.validate web/data /tmp/prev-data; then
+            rm -rf datacache/site-data && mkdir -p datacache/site-data && cp -r web/data/. datacache/site-data/
+            echo "ok=1" >> $GITHUB_OUTPUT
+          else
+            echo "::warning::new scan failed validation - redeploying the previous data with the current code"
+            rm -rf web/data && mkdir -p web/data && { [ -d /tmp/prev-data ] && cp -r /tmp/prev-data/. web/data/ || true; }
+            echo "ok=0" >> $GITHUB_OUTPUT
+          fi
+
+      - name: Save cache
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: datacache
+          key: india-${{ github.run_id }}
+
+      - name: Deploy to Cloudflare (dashboard + always-on Worker)
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          INDIA_LOGIN_PASSWORD: ${{ secrets.INDIA_LOGIN_PASSWORD }}
+        run: |
+          [ -f web/data/meta.json ] || { echo "::error::no data to publish yet"; exit 1; }
+          bash ops/deploy.sh
+
+      - name: Run summary (no market data)
+        if: always()
+        run: |
+          python3 - <<'PY' >> $GITHUB_STEP_SUMMARY || true
+          import json
+          rl = json.load(open("web/data/runlog.json"))
+          print("| step | status |\n|---|---|")
+          for s in rl["steps"]:
+              print(f"| {s['step']} | {s['status']} |")
+          PY
+          [ "${{ steps.val.outputs.ok }}" = "1" ] || exit 1

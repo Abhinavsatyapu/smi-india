@@ -1,0 +1,10 @@
+# pinned for reproducible scheduled runs (bump deliberately)
+pandas==3.0.6
+numpy==2.5.5
+pyarrow==26.0.1
+requests==2.34.2
+yfinance==1.8.0
+curl_cffi==0.17.0
+scikit-learn==1.9.1
+joblib==1.6.0
+pytest==9.2.0
