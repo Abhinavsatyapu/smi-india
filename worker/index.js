@@ -270,7 +270,7 @@ export default {
     h.delete('Access-Control-Allow-Origin');
     if ((h.get('Content-Type') || '').includes('text/html') && res.status === 200) {
       return new HTMLRewriter().on('body', { element(el) {
-        el.append('<a href="/__logout" style="position:fixed;right:max(10px,env(safe-area-inset-right));bottom:max(10px,env(safe-area-inset-bottom));z-index:30;font:600 11px 'JetBrains Mono',ui-monospace,Menlo,monospace;letter-spacing:.08em;text-transform:uppercase;color:#ff9933;background:rgba(17,21,26,.92);border:1px solid #3a2f1a;border-radius:4px;padding:6px 10px;text-decoration:none">Logout</a>', { html: true });
+        el.append('<a href="/__logout" style="position:fixed;right:max(10px,env(safe-area-inset-right));bottom:max(10px,env(safe-area-inset-bottom));z-index:30;font:600 11px JetBrains Mono,ui-monospace,Menlo,monospace;letter-spacing:.08em;text-transform:uppercase;color:#ff9933;background:rgba(17,21,26,.92);border:1px solid #3a2f1a;border-radius:4px;padding:6px 10px;text-decoration:none">Logout</a>', { html: true });
       } }).transform(new Response(res.body, { status: res.status, headers: h }));
     }
     return new Response(res.body, { status: res.status, statusText: res.statusText, headers: h });
