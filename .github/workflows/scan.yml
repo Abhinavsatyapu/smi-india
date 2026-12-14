@@ -2,6 +2,7 @@ name: india-scan
 
 # All cron times are UTC. IST = UTC+5:30. Public repo -> GitHub Actions minutes are free.
 # The live monitor (prices + alerts every minute in NSE hours) runs on the Cloudflare Worker cron, not here.
+# Needs repo secrets CLOUDFLARE_API_TOKEN (Workers + D1 edit), CLOUDFLARE_ACCOUNT_ID, INDIA_LOGIN_PASSWORD.
 on:
   schedule:
     - cron: "30 14 * * 1-5"   # 20:00 IST full scan (NSE delivery, F&O, bulk/block, FII/DII files are out by then)
