@@ -2,40 +2,58 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
-<meta name="theme-color" content="#13233A">
-<title>SMI India · NSE smart-money desk</title>
+<meta name="theme-color" content="#0b0e11">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>SMI India · NSE Smart Money Accumulation &amp; Distribution Intelligence</title>
 <link rel="stylesheet" href="styles.css">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><rect width='16' height='16' fill='%2307090d'/><path d='M2 12 L6 7 L9 9 L14 3' stroke='%23ff9933' stroke-width='2' fill='none'/></svg>">
 </head>
 <body>
-<header class="top">
-  <div class="brand"><span class="mark" aria-hidden="true"></span><span>SMI <b>India</b></span></div>
-  <nav class="tabs" role="tablist" aria-label="Sections">
-    <button role="tab" data-tab="desk" aria-selected="true">Desk</button>
-    <button role="tab" data-tab="scanner">Scanner</button>
-    <button role="tab" data-tab="flows">Flows</button>
-    <button role="tab" data-tab="early">Early</button>
-    <button role="tab" data-tab="sectors">Sectors</button>
-    <button role="tab" data-tab="method">Method</button>
-  </nav>
-  <div class="clock" id="clock" aria-live="polite"></div>
+<header class="topbar">
+  <div class="brand"><span class="logo in">SMI</span><span class="brand-txt">SMART MONEY INTELLIGENCE <em>INDIA · NSE</em><span class="flag" aria-hidden="true"></span></span></div>
+  <div class="search"><span class="cmd-p">CMD&gt;</span><input id="q" placeholder="Type an NSE symbol and press Enter  ·  /  to focus  ·  j/k rows  ·  1-9 tabs" autocomplete="off" spellcheck="false" autocapitalize="characters" aria-label="Search NSE symbol"><div id="qres" class="qres"></div></div>
+  <div class="stamp" id="stamp">loading…</div>
 </header>
-<div class="tape" id="tape" aria-label="Market tape"></div>
-<main>
-  <section id="tab-desk" class="tab"></section>
-  <section id="tab-scanner" class="tab" hidden></section>
-  <section id="tab-flows" class="tab" hidden></section>
-  <section id="tab-early" class="tab" hidden></section>
-  <section id="tab-sectors" class="tab" hidden></section>
-  <section id="tab-method" class="tab" hidden></section>
+<div id="tape" class="tape" aria-label="Market tape"></div>
+<div id="stale" class="stale" style="display:none"></div>
+<div id="gate"></div>
+<div class="kpis" id="kpis"></div>
+<nav class="tabs" id="tabs" aria-label="Sections">
+  <button data-tab="overview" class="on">Overview</button>
+  <button data-tab="scanner">Scanner</button>
+  <button data-tab="alerts">Live Alerts</button>
+  <button data-tab="early">Early Signals</button>
+  <button data-tab="flow">Smart-Money Flow</button>
+  <button data-tab="heat">Heatmap</button>
+  <button data-tab="risk">Risk &amp; Exits</button>
+  <button data-tab="dist">Distribution</button>
+  <button data-tab="radar">Accumulation Radar</button>
+  <button data-tab="watch">Watchlist</button>
+  <button data-tab="method">Data &amp; Method</button>
+  <button data-tab="status">Status</button>
+</nav>
+<div class="banner-est">Institutional accumulation is <b>estimated</b> from price/volume, delivery, deal, disclosure and derivatives footprints — it is not observed. EOD &amp; delayed data. Research tool, not investment advice.</div>
+<main id="main">
+  <section id="tab-overview" class="tab on"></section>
+  <section id="tab-scanner" class="tab"></section>
+  <section id="tab-alerts" class="tab"></section>
+  <section id="tab-early" class="tab"></section>
+  <section id="tab-flow" class="tab"></section>
+  <section id="tab-heat" class="tab"></section>
+  <section id="tab-risk" class="tab"></section>
+  <section id="tab-dist" class="tab"></section>
+  <section id="tab-radar" class="tab"></section>
+  <section id="tab-watch" class="tab"></section>
+  <section id="tab-method" class="tab"></section>
+  <section id="tab-status" class="tab"></section>
 </main>
-<aside class="drawer" id="drawer" hidden aria-modal="true" role="dialog" aria-labelledby="dr-title">
-  <div class="drawer-in">
-    <button class="close" id="dr-close" aria-label="Close">Close</button>
-    <div id="dr-body"></div>
-  </div>
+<aside id="drawer" class="drawer" aria-hidden="true" role="dialog" aria-label="Stock research panel">
+  <div class="drawer-inner" id="drawer-inner"></div>
 </aside>
+<div id="scrim" class="scrim"></div>
 <script src="vendor/lightweight-charts.js"></script>
 <script src="app.js"></script>
 </body>

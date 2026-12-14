@@ -620,7 +620,7 @@ def main(argv=None) -> int:
                "pcr": num(fo_r["pcr"]) if fo_r is not None else None, "fno": fo_r is not None,
                "ibuy": (df_.get("inst_buyers") or 0), "insb": (ia_.get("buyers") or 0) if ia_ else 0,
                "prom": hd.get("promoter_pct"), "promc": hd.get("promoter_chg"), "pled": pl,
-               "gates_ok": starter_ok if ea else None, "size": earlymod.size_multiplier(p20, gate_thr) if ea else None, "sp": spark(t)}
+               "gates_ok": starter_ok if ea else None, "gates_fail": [g["k"] for g in gates if g["ok"] is False] if ea else None, "size": earlymod.size_multiplier(p20, gate_thr) if ea else None, "sp": spark(t)}
         rows.append(row)
         levels[sym] = {"y": t, "dec": decision, "tier": tier, "zl": round(zl, 2), "zh": round(zh, 2), "bo": round(float(r["breakout"]), 2),
                        "t1": round(t1, 2), "sup": round(lo40, 2), "c": round(c, 2), "v50": float(r["vol50"]) if np.isfinite(r["vol50"]) else None,
@@ -719,6 +719,8 @@ def main(argv=None) -> int:
             "shortlist": len(shortlist), "decision_counts": counts,
             "phase_counts": {PHASE_NAMES[int(k)]: int(v) for k, v in df["ph"].value_counts().items()} if len(df) else {},
             "regime_label": regime["label"], "gate_ok": regime.get("gate_ok"), "mode": "light" if args.light else "full",
+            "exit_rule": {"thr": exit_thr, "jump": exit_jump}, "early_gate_thr": gate_thr,
+            "ml_trained_utc": (ml_info.get("live_model") or {}).get("trained_utc"),
             "rules": {"set": rules["set"], "acc_band": f"{acc_min}-{int(acc_cap)}" if acc_cap else f">= {acc_min}", "regime_gate": rules["regime_gate"]},
             "sources": source_table(pst, dst, dlst, fst, pst2, fost, ist_, sst, hst, asof),
             "disclaimer": ("Institutional accumulation is ESTIMATED from price/volume, delivery, deal, disclosure and derivatives "
