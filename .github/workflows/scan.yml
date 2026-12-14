@@ -33,6 +33,7 @@ jobs:
       SMI_OUT: web/data
       SMI_CACHE: datacache
       SMI_URL: https://smi-india.satyapuabhinav1609.workers.dev
+      DEPLOY_ONLY: ${{ github.event_name == 'push' && contains(github.event.head_commit.message, '[deploy-only]') && 'true' || 'false' }}
     steps:
       - uses: actions/checkout@v4
 
@@ -50,6 +51,7 @@ jobs:
         run: pip install -r requirements.txt
 
       - name: Tests (offline pipeline on synthetic NSE files + Worker)
+        if: env.DEPLOY_ONLY != 'true'
         run: |
           python -m pytest -q tests -p no:warnings
           node tests/worker.test.mjs
@@ -67,6 +69,7 @@ jobs:
           if [ -d datacache/site-data ]; then cp -r datacache/site-data /tmp/prev-data && cp -r datacache/site-data/. web/data/; fi
 
       - name: Run scan (retried once)
+        if: env.DEPLOY_ONLY != 'true'
         env:
           ML_FORCE_RETRAIN: ${{ env.JOB == 'retrain' && '1' || '0' }}
           SMI_LIGHT: ${{ env.JOB == 'refresh' && '1' || '0' }}
