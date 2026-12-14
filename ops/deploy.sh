@@ -7,7 +7,7 @@ cd "$(dirname "$0")/.."
 [ -n "${INDIA_LOGIN_PASSWORD:-}" ] || { echo "::error::Add the INDIA_LOGIN_PASSWORD repo secret"; exit 1; }
 # If the account-ID secret is not a valid 32-hex ID (e.g. a dashboard URL was pasted), let wrangler infer the
 # account from the token's memberships instead of failing.
-if ! printf %s "$CLOUDFLARE_ACCOUNT_ID" | grep -Eq '^[0-9a-fA-F]{32}$'; then
+if ! printf %s "${CLOUDFLARE_ACCOUNT_ID:-}" | grep -Eq '^[0-9a-fA-F]{32}$'; then
   echo "::warning::CLOUDFLARE_ACCOUNT_ID is not a 32-character account ID - inferring the account from the API token"
   unset CLOUDFLARE_ACCOUNT_ID
 fi
