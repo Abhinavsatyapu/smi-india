@@ -45,24 +45,27 @@ const escH = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;'
 function loginPage(msg, next, status) {
   const safeNext = next && next.startsWith('/') && !next.startsWith('//') ? next : '/';
   const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="robots" content="noindex"><meta name="theme-color" content="#13233A"><title>SMI India · Sign in</title>
+<meta name="robots" content="noindex"><meta name="theme-color" content="#0b0e11"><title>SMI India · Sign in</title>
 <style>
-@font-face{font-family:Barlow;font-weight:500;src:url(/fonts/barlow-latin-500-normal.woff2) format("woff2")}
-@font-face{font-family:Barlow;font-weight:700;src:url(/fonts/barlow-latin-700-normal.woff2) format("woff2")}
-*{box-sizing:border-box}body{margin:0;min-height:100dvh;display:flex;align-items:center;justify-content:center;background:#E9EDF2;color:#13233A;font:500 15px Barlow,system-ui,sans-serif;padding:16px}
-form{width:100%;max-width:360px;background:#fff;border:1px solid #D5DCE4;border-radius:12px;padding:24px 22px}
-.b{display:flex;align-items:center;gap:9px;font-size:19px}.b b{font-weight:700}.m{width:14px;height:14px;border-radius:50%;background:conic-gradient(#D9822B 0 33%,#E9EDF2 0 66%,#2E8B57 0)}
-h1{font-size:15px;font-weight:500;color:#5B6B7F;margin:6px 0 18px}label{display:block;color:#5B6B7F;font-size:13.5px;margin:12px 0 6px}
-input{width:100%;height:44px;padding:0 12px;border:1px solid #D5DCE4;border-radius:8px;font:16px Barlow,system-ui,sans-serif;color:#13233A}
-input:focus{outline:2px solid #D9822B;outline-offset:1px}
-button{width:100%;height:44px;margin-top:18px;border:0;border-radius:8px;background:#13233A;color:#fff;font:700 15px Barlow,system-ui,sans-serif;cursor:pointer}
-.e{margin:12px 0 0;padding:8px 10px;border-radius:8px;background:#F8E6E3;color:#B8392F;font-size:14px}
+@font-face{font-family:"JetBrains Mono";font-weight:600;src:url(/fonts/jetbrains-mono-latin-600-normal.woff2) format("woff2")}
+@font-face{font-family:"JetBrains Mono";font-weight:800;src:url(/fonts/jetbrains-mono-latin-800-normal.woff2) format("woff2")}
+:root{color-scheme:dark}*{box-sizing:border-box}
+body{margin:0;min-height:100dvh;display:flex;align-items:center;justify-content:center;background:#0b0e11;color:#d7dde5;font:14px Inter,system-ui,sans-serif;padding:16px}
+form{width:100%;max-width:360px;background:#11151a;border:1px solid #232a33;border-top:2px solid #ff9933;border-radius:6px;padding:22px 20px 20px;box-shadow:0 10px 40px rgba(0,0,0,.5)}
+.b{font:800 12px "JetBrains Mono",ui-monospace,Menlo,monospace;letter-spacing:.12em;color:#ff9933;text-transform:uppercase}
+h1{font-size:17px;font-weight:600;margin:6px 0 18px;color:#eef2f6}
+label{display:block;font:600 11px "JetBrains Mono",ui-monospace,monospace;letter-spacing:.08em;text-transform:uppercase;color:#8b97a6;margin:12px 0 6px}
+input{width:100%;height:44px;padding:0 12px;background:#0b0e11;border:1px solid #2b3440;border-radius:4px;color:#eef2f6;font:16px "JetBrains Mono",ui-monospace,monospace;outline:none;-webkit-appearance:none}
+input:focus{border-color:#ff9933}
+button{width:100%;height:44px;margin-top:18px;background:#ff9933;border:0;border-radius:4px;color:#0b0e11;font:800 13px "JetBrains Mono",ui-monospace,monospace;letter-spacing:.06em;text-transform:uppercase;cursor:pointer}
+.e{margin:12px 0 0;padding:8px 10px;border:1px solid #5a2a2a;background:#221315;color:#ff8a80;font-size:13px;border-radius:4px}
+.f{margin-top:16px;font:11px "JetBrains Mono",ui-monospace,monospace;color:#5f6b7a}
 </style></head><body><form method="post" action="/__login" autocomplete="on">
-<div class="b"><span class="m"></span><span>SMI <b>India</b></span></div><h1>Sign in to the NSE desk</h1>
+<div class="b">Smart Money Intel · India</div><h1>Sign in to the NSE terminal</h1>
 <input type="hidden" name="next" value="${escH(safeNext)}">
 <label for="u">Username</label><input id="u" name="username" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" required>
 <label for="p">Password</label><input id="p" name="password" type="password" autocomplete="current-password" required>
-${msg ? `<p class="e">${escH(msg)}</p>` : ''}<button type="submit">Sign in</button></form></body></html>`;
+${msg ? `<p class="e">${escH(msg)}</p>` : ''}<button type="submit">Sign in</button><div class="f">Restricted access. Sessions last 30 days.</div></form></body></html>`;
   return new Response(html, { status, headers: { 'Content-Type': 'text/html; charset=utf-8', ...NOSTORE } });
 }
 
@@ -267,7 +270,7 @@ export default {
     h.delete('Access-Control-Allow-Origin');
     if ((h.get('Content-Type') || '').includes('text/html') && res.status === 200) {
       return new HTMLRewriter().on('body', { element(el) {
-        el.append('<a href="/__logout" style="position:fixed;right:max(10px,env(safe-area-inset-right));bottom:max(10px,env(safe-area-inset-bottom));z-index:30;font:500 13px Barlow,system-ui,sans-serif;color:#5B6B7F;background:rgba(255,255,255,.92);border:1px solid #D5DCE4;border-radius:8px;padding:6px 10px;text-decoration:none">Sign out</a>', { html: true });
+        el.append('<a href="/__logout" style="position:fixed;right:max(10px,env(safe-area-inset-right));bottom:max(10px,env(safe-area-inset-bottom));z-index:30;font:600 11px 'JetBrains Mono',ui-monospace,Menlo,monospace;letter-spacing:.08em;text-transform:uppercase;color:#ff9933;background:rgba(17,21,26,.92);border:1px solid #3a2f1a;border-radius:4px;padding:6px 10px;text-decoration:none">Logout</a>', { html: true });
       } }).transform(new Response(res.body, { status: res.status, headers: h }));
     }
     return new Response(res.body, { status: res.status, statusText: res.statusText, headers: h });
