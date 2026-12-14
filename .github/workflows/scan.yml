@@ -18,7 +18,7 @@ on:
         default: full
 
 permissions:
-  contents: read
+  contents: write   # only to push the ci-status diagnostics branch (no market data)
 
 concurrency:
   group: india-scan
@@ -101,6 +101,30 @@ jobs:
         run: |
           [ -f web/data/meta.json ] || { echo "::error::no data to publish yet"; exit 1; }
           bash ops/deploy.sh
+
+      - name: Publish diagnostics to the ci-status branch (statuses + redacted deploy log; no market data)
+        if: always()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          python3 - <<'PY' > /tmp/ci-status.json || echo '{}' > /tmp/ci-status.json
+          import json, os, re
+          out = {"run_id": os.environ.get("GITHUB_RUN_ID"), "job": os.environ.get("JOB"), "sha": os.environ.get("GITHUB_SHA"), "validate_ok": "${{ steps.val.outputs.ok }}"}
+          try:
+              rl = json.load(open("web/data/runlog.json")); out["steps"] = [{"step": s["step"], "status": s["status"], "detail": s.get("detail", "")[:160]} for s in rl["steps"] if not re.search("backtest|rule_set", s["step"])]
+          except Exception as e: out["steps_error"] = str(e)
+          try:
+              m = json.load(open("web/data/meta.json")); out["meta"] = {k: m.get(k) for k in ("generated_utc", "asof_bar", "mode", "regime_label")}; out["meta"]["passed"] = m["universe"]["passed"]
+          except Exception as e: out["meta_error"] = str(e)
+          try:
+              log = open("/tmp/deploy.log").read().splitlines()
+              out["deploy_log_tail"] = [re.sub(r"[A-Za-z0-9_-]{32,}", "<redacted>", l)[:300] for l in log[-60:]]
+          except Exception: out["deploy_log_tail"] = []
+          print(json.dumps(out, indent=1))
+          PY
+          rm -rf /tmp/cis && mkdir /tmp/cis && cp /tmp/ci-status.json /tmp/cis/status.json && cd /tmp/cis
+          git init -q -b ci-status && git config user.name smi-india-bot && git config user.email smi-india-bot@users.noreply.github.com
+          git add -A && git commit -qm "ci-status run ${GITHUB_RUN_ID}" && git push -q -f "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" ci-status || true
 
       - name: Run summary (no market data)
         if: always()

@@ -7,10 +7,11 @@ cd "$(dirname "$0")/.."
 [ -n "${INDIA_LOGIN_PASSWORD:-}" ] || { echo "::error::Add the INDIA_LOGIN_PASSWORD repo secret"; exit 1; }
 W="npx --yes wrangler@4"
 rm -rf site-build && mkdir -p site-build && cp -r web/. site-build/
-$W d1 execute smi-india-live --remote --file worker/schema.sql >/dev/null || echo "::warning::D1 schema step failed (continuing)"
+LOG=/tmp/deploy.log; : > $LOG
+$W d1 execute smi-india-live --remote --file worker/schema.sql >>$LOG 2>&1 || echo "::warning::D1 schema step failed (continuing)"
 ok=0
 for i in 1 2 3; do
-  if $W deploy 2>&1 | sed -E 's/(token|secret|key)[=: ]+[A-Za-z0-9_-]{20,}/\1=<redacted>/Ig'; [ "${PIPESTATUS[0]}" = 0 ]; then ok=1; break; fi
+  if $W deploy 2>&1 | sed -E 's/(token|secret|key)[=: ]+[A-Za-z0-9_-]{20,}/\1=<redacted>/Ig' | tee -a $LOG; [ "${PIPESTATUS[0]}" = 0 ]; then ok=1; break; fi
   echo "deploy failed (attempt $i), retrying"; sleep $((i * 20))
 done
 rm -rf site-build
