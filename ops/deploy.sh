@@ -76,3 +76,4 @@ code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 20 "$URL/data/scan.json
 echo "deploy ok - gate verified"
 # redeploy 2026-12-15T05:18:03Z
 # redeploy 2026-12-15T05:26:03Z
+# redeploy 2026-12-15T05:35:15Z
