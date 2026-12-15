@@ -33,7 +33,7 @@ jobs:
       SMI_OUT: web/data
       SMI_CACHE: datacache
       SMI_URL: https://smi-india.satyapuabhinav1609.workers.dev
-      DEPLOY_ONLY: ${{ github.event_name == 'push' && contains(github.event.head_commit.message, '[deploy-only]') && 'true' || 'false' }}
+      DEPLOY_ONLY: ${{ github.event_name == 'push' && (contains(github.event.head_commit.message, '[deploy-only]') || contains(github.event.head_commit.message, '[diag]')) && 'true' || 'false' }}
     steps:
       - uses: actions/checkout@v4
 
@@ -62,6 +62,12 @@ jobs:
           path: datacache
           key: india-${{ github.run_id }}
           restore-keys: india-
+
+      - name: Price-cache diagnostics (counts only)
+        if: contains(github.event.head_commit.message, '[diag]')
+        run: |
+          python3 ops/diag_prices.py datacache/prices.parquet > /tmp/diag.json 2>&1 || true
+          cat /tmp/diag.json
 
       - name: Bring back last good data
         run: |
@@ -126,6 +132,8 @@ jobs:
               log = open("/tmp/deploy.log").read().splitlines()
               out["deploy_log_tail"] = [re.sub(r"[A-Za-z0-9_-]{32,}", "<redacted>", l)[:300] for l in log[-60:]]
           except Exception: out["deploy_log_tail"] = []
+          try: out["diag"] = json.load(open("/tmp/diag.json"))
+          except Exception: pass
           try:
               rr = json.load(open("/tmp/rejected-runlog.json")); out["rejected_scan_steps"] = [{"step": s["step"], "status": s["status"], "detail": s.get("detail", "")[:220]} for s in rr["steps"] if not re.search("backtest|rule_set", s["step"])]
           except Exception: pass
