@@ -74,3 +74,4 @@ echo "$H" | grep -q '"gate":true' || { echo "::error::login gate not configured 
 code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 20 "$URL/data/scan.json")
 [ "$code" = 401 ] || { echo "::error::unauthenticated /data/scan.json returned $code (expected 401)"; exit 1; }
 echo "deploy ok - gate verified"
+# redeploy 2026-12-15T05:18:03Z
