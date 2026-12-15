@@ -301,14 +301,12 @@ def main(argv=None) -> int:
         ml_oos, ml_info, ml_live, ml_prev = res["oos"], res["info"], res["live"], res["p20_5ago"]
         ev = ml_info.get("eval", {})
         rl.step("ml_downside", "ok" if ml_info.get("status") == "ok" else "partial",
-                f"OOS P(>=10% drop 20d) AUC {(ev.get('p10_20') or {}).get('auc', float('nan')):.3f}; live model {ml_info.get('live_model', {}).get('status')}")
+                f"model {(ml_info.get('model_choice') or {}).get('model')}; OOS P(>=10% drop 20d) AUC {(ev.get('p10_20') or {}).get('auc', float('nan')):.3f}; live model {ml_info.get('live_model', {}).get('status')}")
     except Exception as e:  # noqa: BLE001
         log.exception("ml failed")
         rl.step("ml_downside", "failed", str(e)[:300])
         if prev_ml:
             ml_info = dict(prev_ml); ml_info["stale"] = True
-    ml_info["model"] = ("sklearn HistGradientBoosting trained on NSE history (~2y), isotonic calibration; drives the "
-                        "downside probabilities, gates, ranking and exit risk")
     write_json(OUT / "ml.json", ml_info)
 
     # ---------------- 3. backtest (private; picks the live rule set)

@@ -14,7 +14,7 @@ on:
   workflow_dispatch:
     inputs:
       job:
-        description: "full | refresh | retrain"
+        description: "full | refresh | retrain (retrain also runs the model lab)"
         default: full
 
 permissions:
@@ -71,7 +71,8 @@ jobs:
       - name: Run scan (retried once)
         if: env.DEPLOY_ONLY != 'true'
         env:
-          ML_FORCE_RETRAIN: ${{ env.JOB == 'retrain' && '1' || '0' }}
+          ML_FORCE_RETRAIN: ${{ (env.JOB == 'retrain' || contains(github.event.head_commit.message, '[lab]')) && '1' || '0' }}
+          ML_LAB: ${{ (env.JOB == 'retrain' || contains(github.event.head_commit.message, '[lab]')) && '1' || '0' }}
           SMI_LIGHT: ${{ env.JOB == 'refresh' && '1' || '0' }}
         run: |
           set -o pipefail
@@ -123,6 +124,11 @@ jobs:
               log = open("/tmp/deploy.log").read().splitlines()
               out["deploy_log_tail"] = [re.sub(r"[A-Za-z0-9_-]{32,}", "<redacted>", l)[:300] for l in log[-60:]]
           except Exception: out["deploy_log_tail"] = []
+          try:
+              lab = json.load(open("web/data/_private/model_lab.json"))
+              out["model_lab"] = {"status": lab.get("status"), "secs": lab.get("secs"), "folds": lab.get("folds"), "choice": lab.get("choice"),
+                                  "candidates": lab.get("candidates")}
+          except Exception: pass
           try: out["probe"] = [re.sub(r"[A-Za-z0-9_-]{32,}", "<redacted>", l)[:600] for l in open("/tmp/probe.log").read().splitlines()]
           except Exception: out["probe"] = []
           print(json.dumps(out, indent=1))

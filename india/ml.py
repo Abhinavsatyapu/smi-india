@@ -8,8 +8,9 @@ below the current close within the next 20 and 60 sessions (using future LOWS), 
 No look-ahead:
 - features at date t use data <= t (same panels as the signal engine)
 - walk-forward expanding-window folds with an embargo of 60 sessions between the end of the
-  training labels and the test fold; isotonic calibration fitted on the most recent slice of
-  each training window (never on test data)
+  training labels and the test fold; sigmoid (Platt) calibration fitted on the most recent slice
+  of each training window (never on test data)
+- the classifier family is chosen by model_lab.py (walk-forward comparison of several models)
 - out-of-sample (OOS) predictions are produced for every day in each test fold and are what
   the backtest/ledger uses; the live model is retrained on all labelled history (weekly).
 
@@ -25,11 +26,14 @@ from datetime import datetime, timezone
 import joblib
 import numpy as np
 import pandas as pd
-from sklearn.ensemble import HistGradientBoostingClassifier, HistGradientBoostingRegressor
-from sklearn.isotonic import IsotonicRegression
+from sklearn.ensemble import HistGradientBoostingRegressor
 from sklearn.metrics import brier_score_loss, roc_auc_score
 
-from .util import CACHE, log
+import os
+
+from . import model_lab
+from .model_lab import Platt, load_choice, make, run_lab, to_xs
+from .util import CACHE, OUT, log, write_json
 
 THRESH = [0.05, 0.10, 0.20]
 HORIZ = [20, 60]
@@ -92,9 +96,11 @@ def _stack(F: dict, rows_mask: np.ndarray) -> np.ndarray:
     return np.column_stack([F[c].values[rows_mask] for c in cols]).astype("float32")
 
 
+CHOICE = load_choice()   # model picked by the walk-forward model lab (model_lab.py)
+
+
 def _clf():
-    return HistGradientBoostingClassifier(max_iter=200, learning_rate=0.06, max_leaf_nodes=31,
-                                          min_samples_leaf=200, l2_regularization=1.0, random_state=7)
+    return make(CHOICE["model"], FEATS + EXTRA)
 
 
 def _reg(loss="squared_error", q=None):
@@ -106,7 +112,7 @@ def _reg(loss="squared_error", q=None):
 
 
 def _fit_set(X, Y: dict, dates: np.ndarray):
-    """Fit all models; isotonic calibration on the most recent 20% of training dates."""
+    """Fit all models; sigmoid calibration on the most recent 20% of training dates."""
     dead = np.isnan(X).all(axis=0)
     if dead.any():   # e.g. VIX unavailable: constant column (never used for splits) instead of crashing the binner
         X = X.copy(); X[:, dead] = 0.0
@@ -127,8 +133,7 @@ def _fit_set(X, Y: dict, dates: np.ndarray):
             continue
         m = _clf().fit(X[tr & ok], y[tr & ok])
         raw = m.predict_proba(X[ca & ok])[:, 1]
-        iso = IsotonicRegression(out_of_bounds="clip", y_min=0.001, y_max=0.999).fit(raw, y[ca & ok])
-        models[k] = (m, iso)
+        models[k] = (m, Platt().fit(raw, y[ca & ok]))   # sigmoid: monotone, never flattens the ranking
     for k, (loss, q, tgt) in {"exp_mdd_60": ("squared_error", None, "mdd_60"),
                               "q10_60": ("quantile", 0.10, "fret_60"), "q90_60": ("quantile", 0.90, "fret_60")}.items():
         y = Y[tgt]
@@ -167,7 +172,7 @@ def _training_matrix(F, LAB, valid: pd.DataFrame, date_idx: np.ndarray, sample_e
     return X, Y, d
 
 
-def walk_forward(F, LAB, valid: pd.DataFrame, warmup: int = 260, min_train: int = 150, n_folds: int = 4,
+def walk_forward(F, LAB, valid: pd.DataFrame, warmup: int = 260, min_train: int = 250, n_folds: int = 4,
                  embargo: int = 60) -> tuple[dict[str, pd.DataFrame], dict]:
     """Expanding-window OOS predictions for every day in the test folds."""
     idx = valid.index
@@ -244,7 +249,8 @@ def live_model(F, LAB, valid: pd.DataFrame, warmup: int = 260, max_age_days: int
         try:
             obj = joblib.load(MODEL_PATH)
             age = (datetime.now(timezone.utc) - datetime.fromisoformat(obj["trained_utc"])).days
-            if age < max_age_days and obj.get("features") == FEATS + EXTRA and set(CLF_TARGETS) <= set(obj["models"]):
+            if (age < max_age_days and obj.get("features") == FEATS + EXTRA and set(CLF_TARGETS) <= set(obj["models"])
+                    and obj.get("model_name") == CHOICE["model"] and obj.get("calibration") == "sigmoid"):
                 return obj, {"status": "loaded", "trained_utc": obj["trained_utc"], "age_days": age, "train_rows": obj["rows"]}
         except Exception as e:  # noqa: BLE001
             log.warning("cached model unusable: %s", e)
@@ -252,6 +258,7 @@ def live_model(F, LAB, valid: pd.DataFrame, warmup: int = 260, max_age_days: int
     X, Y, d = _training_matrix(F, LAB, valid, np.arange(warmup, n), sample_every=2)
     models = _fit_set(X, Y, d)
     obj = {"models": models, "trained_utc": datetime.now(timezone.utc).isoformat(timespec="seconds"), "rows": int(len(X)),
+           "model_name": CHOICE["model"], "calibration": "sigmoid",
            "features": FEATS + EXTRA, "label_end": str(valid.index[int(d.max())].date())}
     joblib.dump(obj, MODEL_PATH, compress=3)
     return obj, {"status": "retrained", "trained_utc": obj["trained_utc"], "age_days": 0, "train_rows": obj["rows"],
@@ -273,9 +280,22 @@ def run_ml(P: dict, S: dict, spy: pd.Series, vix: pd.Series | None, valid: pd.Da
     Full mode: walk-forward OOS (4 expanding folds, 60-session embargo) + live model (reloaded if < 6 days old).
     Light mode: no walk-forward (no backtest in light runs); the previous run's validation block is reused.
     """
+    global CHOICE
     t0 = time.time()
     F = build_features(P, S, spy, vix)
     LAB = build_labels(P, valid)
+    lab_info = None
+    if not light and os.environ.get("ML_LAB") == "1":
+        try:
+            lab = run_lab(F, LAB, valid, P["C"], FEATS + EXTRA)
+            write_json(OUT / "_private" / "model_lab.json", lab)
+            lab_info = {"status": lab.get("status"), "choice": lab.get("choice"), "secs": lab.get("secs")}
+        except Exception as e:  # noqa: BLE001
+            log.exception("model lab failed")
+            lab_info = {"status": "failed", "error": str(e)[:200]}
+    CHOICE = load_choice()
+    if CHOICE.get("features") == "xs":
+        F = to_xs(F)
     oos, info = None, None
     if not light:
         oos, info = walk_forward(F, LAB, valid)
@@ -290,7 +310,11 @@ def run_ml(P: dict, S: dict, spy: pd.Series, vix: pd.Series | None, valid: pd.Da
     F5 = {k: v.iloc[:-5] for k, v in F.items()}
     prev = pd.Series(predict_latest(obj, F5, m_prev)["p10_20"], index=cols[m_prev]).reindex(cols)
     info["live_model"] = lm
-    info["model_version"] = "v1"
-    info["model"] = "v1: sklearn HistGradientBoosting, 32 signal features + 10 context, ~2y training history, isotonic calibration (PRODUCTION: drives gates, ranking, exits, backtest)"
+    info["model_version"] = "v2"
+    info["model_choice"] = {k: CHOICE.get(k) for k in ("model", "features", "calibration", "selected_utc", "source", "beats_baseline")}
+    info["model"] = (f"{model_lab.CANDIDATES[CHOICE['model']][1]}; picked by walk-forward model lab; sigmoid calibration; "
+                     "drives downside probabilities, gates, ranking and exit risk")
+    if lab_info:
+        info["lab"] = {"status": lab_info.get("status"), "secs": lab_info.get("secs")}
     info["generated_secs"] = round(time.time() - t0, 1)
     return {"oos": oos, "info": info, "live": live, "p20_5ago": prev}

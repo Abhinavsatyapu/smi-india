@@ -49,3 +49,32 @@ def test_full_pipeline(tmp_path, monkeypatch):
     # light (pre-market) mode reuses the model and rules
     monkeypatch.setenv("SMI_LIGHT", "1")
     assert run.main(["--light"]) == 0
+
+
+def test_model_lab_selects_and_production_uses_it(tmp_path, monkeypatch):
+    monkeypatch.setenv("SMI_OUT", str(tmp_path / "data"))
+    monkeypatch.setenv("SMI_CACHE", str(tmp_path / "cache"))
+    monkeypatch.setenv("ML_LAB", "1")
+    monkeypatch.setenv("ML_FORCE_RETRAIN", "1")
+    for m in [m for m in list(sys.modules) if m.startswith("india")]:
+        del sys.modules[m]
+    from tests import fakes
+    util = importlib.import_module("india.util")
+    from india import nse, prices, run, universe
+    monkeypatch.setattr(universe, "_csv", fakes.fake_csv)
+    monkeypatch.setattr(prices, "_download", fakes.fake_download)
+    monkeypatch.setattr(run, "_download", fakes.fake_download)
+    monkeypatch.setattr(nse, "NSE", fakes.FakeNSE)
+    monkeypatch.setattr(nse, "now_ist", lambda: fakes.DAYS[-1].to_pydatetime().replace(hour=20, tzinfo=util.IST))
+    monkeypatch.setattr(prices, "now_ist", lambda: fakes.DAYS[-1].to_pydatetime().replace(hour=20, tzinfo=util.IST))
+    assert run.main([]) == 0
+    lab = json.load(open(tmp_path / "data" / "_private" / "model_lab.json"))
+    assert lab["status"] == "ok", lab
+    assert lab["choice"]["model"] and lab["choice"]["model"] != "vol_baseline"
+    assert {"vol_baseline", "hgb_raw", "lgbm_xs", "xgb_xs", "ens_xs"} <= set(lab["candidates"])
+    choice = json.load(open(tmp_path / "cache" / "mlstore" / "model_choice.json"))
+    ml = json.load(open(tmp_path / "data" / "ml.json"))
+    assert ml["model_choice"]["model"] == choice["model"]
+    assert ml["live_model"]["status"] == "retrained"
+    # the dashboard data never carries lab/backtest results
+    assert "candidates" not in json.dumps(ml)

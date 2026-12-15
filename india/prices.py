@@ -58,7 +58,7 @@ def drop_incomplete_session(df: pd.DataFrame) -> tuple[pd.DataFrame, str | None]
     return df, None
 
 
-def load_prices(tickers: list[str], years: int = 3) -> tuple[pd.DataFrame, dict]:
+def load_prices(tickers: list[str], years: int = 5) -> tuple[pd.DataFrame, dict]:
     CACHE.mkdir(parents=True, exist_ok=True)
     path = CACHE / "prices.parquet"
     status: dict = {"requested": len(tickers)}
@@ -75,9 +75,10 @@ def load_prices(tickers: list[str], years: int = 3) -> tuple[pd.DataFrame, dict]
         have = set(cached["ticker"].unique())
         new_t = [t for t in tickers if t not in have]
         old_t = [t for t in tickers if t in have]
-        if stale_days > 20:
+        short_hist = cached["date"].min() > pd.Timestamp(now_ist().date()) - timedelta(days=int(years * 366) - 45)
+        if stale_days > 20 or short_hist:
             merged = _download(tickers, full)
-            status["mode"] = "full (cache too stale)"
+            status["mode"] = "full (cache too stale or history shorter than %dy)" % years
         else:
             recent = _download(old_t, "1mo")
             full_new = _download(new_t, full) if new_t else pd.DataFrame(columns=recent.columns)
