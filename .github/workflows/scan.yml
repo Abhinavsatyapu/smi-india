@@ -80,6 +80,7 @@ jobs:
           ML_FORCE_RETRAIN: ${{ (env.JOB == 'retrain' || contains(github.event.head_commit.message, '[lab]')) && '1' || '0' }}
           ML_LAB: ${{ (env.JOB == 'retrain' || contains(github.event.head_commit.message, '[lab]')) && '1' || '0' }}
           SMI_LIGHT: ${{ env.JOB == 'refresh' && '1' || '0' }}
+          HIST_BUDGET: ${{ (env.JOB == 'retrain' || contains(github.event.head_commit.message, '[lab]')) && '2700' || (env.JOB == 'refresh' && '300' || '900') }}
         run: |
           set -o pipefail
           python -m india.run 2>&1 | tee /tmp/scan.log || { echo "::warning::scan failed - retrying in 60s"; sleep 60; python -m india.run 2>&1 | tee -a /tmp/scan.log; }

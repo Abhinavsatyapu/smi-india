@@ -32,6 +32,7 @@ from sklearn.metrics import brier_score_loss, roc_auc_score
 import os
 
 from . import model_lab
+from .history import FLOW
 from .model_lab import Platt, load_choice, make, run_lab, to_xs
 from .util import CACHE, OUT, log, write_json
 
@@ -50,7 +51,7 @@ EXTRA = ["atr_pct", "dd_hi252", "up_lo252", "ldv", "ret5", "vol_rv20", "spy_r63"
 MODEL_PATH = CACHE / "mlstore" / "v1_downside_model.joblib"   # persisted with the rest of the ML store (ml-store branch)
 
 
-def build_features(P: dict, S: dict, spy: pd.Series, vix: pd.Series | None) -> dict[str, pd.DataFrame]:
+def build_features(P: dict, S: dict, spy: pd.Series, vix: pd.Series | None, flow: dict | None = None) -> dict[str, pd.DataFrame]:
     C, V = P["C"], P["V"]
     F = {k: S[k] for k in FEATS}
     F["phase"] = S["phase"].astype("float32")
@@ -66,6 +67,9 @@ def build_features(P: dict, S: dict, spy: pd.Series, vix: pd.Series | None) -> d
           "vix": (vix.reindex(C.index).ffill() if vix is not None and len(vix) else spy * np.nan)}
     for k, s in mk.items():
         F[k] = pd.DataFrame(np.repeat(s.values[:, None], C.shape[1], axis=1), index=C.index, columns=C.columns, dtype="float32")
+    for k in FLOW:   # India flow features (history.py); all-NaN if the archive history is unavailable
+        F[k] = (flow[k].reindex(index=C.index, columns=C.columns).astype("float32") if flow and k in flow
+                else pd.DataFrame(np.nan, index=C.index, columns=C.columns, dtype="float32"))
     return F
 
 
@@ -88,11 +92,24 @@ def build_labels(P: dict, valid: pd.DataFrame | None = None) -> dict[str, pd.Dat
         for t in THRESH:
             lab[f"p{int(t * 100)}_{h}"] = (mdd <= -t).astype("float32").where(mdd.notna())
     lab["fret_60"] = (C.shift(-60) / C - 1)
+    # excess drawdown: worst 20% of the day's stocks by drawdown measured in units of their OWN volatility
+    # (sigma * sqrt(h)); plain volatility has ~no skill here by construction, so this isolates real signal
+    sig = C.pct_change().rolling(20, min_periods=15).std()
+    for h in HORIZ:
+        z = lab[f"mdd_{h}"] / (sig * np.sqrt(h))
+        if valid is not None:
+            z = z.where(valid)
+        rk = z.rank(axis=1, pct=True)
+        lab[f"ex{h}"] = (rk <= 0.2).astype("float32").where(z.notna())
     return lab
 
 
+def cols_for(choice: dict) -> list[str]:
+    return FEATS + EXTRA + (FLOW if choice.get("features") == "xsf" else [])
+
+
 def _stack(F: dict, rows_mask: np.ndarray) -> np.ndarray:
-    cols = FEATS + EXTRA
+    cols = cols_for(CHOICE)
     return np.column_stack([F[c].values[rows_mask] for c in cols]).astype("float32")
 
 
@@ -100,7 +117,7 @@ CHOICE = load_choice()   # model picked by the walk-forward model lab (model_lab
 
 
 def _clf():
-    return make(CHOICE["model"], FEATS + EXTRA)
+    return make(CHOICE["model"], cols_for(CHOICE))
 
 
 def _reg(loss="squared_error", q=None):
@@ -239,7 +256,7 @@ def walk_forward(F, LAB, valid: pd.DataFrame, warmup: int = 260, min_train: int 
         ev[k] = e
     oos_start = str(idx[edges[0]].date())
     return oos, {"status": "ok", "folds": folds, "oos_start": oos_start, "eval": ev, "embargo": embargo,
-                 "features": FEATS + EXTRA}
+                 "features": cols_for(CHOICE)}
 
 
 def live_model(F, LAB, valid: pd.DataFrame, warmup: int = 260, max_age_days: int = 6, force: bool = False):
@@ -249,7 +266,7 @@ def live_model(F, LAB, valid: pd.DataFrame, warmup: int = 260, max_age_days: int
         try:
             obj = joblib.load(MODEL_PATH)
             age = (datetime.now(timezone.utc) - datetime.fromisoformat(obj["trained_utc"])).days
-            if (age < max_age_days and obj.get("features") == FEATS + EXTRA and set(CLF_TARGETS) <= set(obj["models"])
+            if (age < max_age_days and obj.get("features") == cols_for(CHOICE) and set(CLF_TARGETS) <= set(obj["models"])
                     and obj.get("model_name") == CHOICE["model"] and obj.get("calibration") == "sigmoid"):
                 return obj, {"status": "loaded", "trained_utc": obj["trained_utc"], "age_days": age, "train_rows": obj["rows"]}
         except Exception as e:  # noqa: BLE001
@@ -259,7 +276,7 @@ def live_model(F, LAB, valid: pd.DataFrame, warmup: int = 260, max_age_days: int
     models = _fit_set(X, Y, d)
     obj = {"models": models, "trained_utc": datetime.now(timezone.utc).isoformat(timespec="seconds"), "rows": int(len(X)),
            "model_name": CHOICE["model"], "calibration": "sigmoid",
-           "features": FEATS + EXTRA, "label_end": str(valid.index[int(d.max())].date())}
+           "features": cols_for(CHOICE), "label_end": str(valid.index[int(d.max())].date())}
     joblib.dump(obj, MODEL_PATH, compress=3)
     return obj, {"status": "retrained", "trained_utc": obj["trained_utc"], "age_days": 0, "train_rows": obj["rows"],
                  "label_end": obj["label_end"]}
@@ -274,7 +291,7 @@ def predict_latest(obj, F, valid_last: np.ndarray) -> dict[str, np.ndarray]:
 
 
 def run_ml(P: dict, S: dict, spy: pd.Series, vix: pd.Series | None, valid: pd.DataFrame, light: bool = False,
-           force: bool = False, prev_info: dict | None = None) -> dict:
+           force: bool = False, prev_info: dict | None = None, flow: dict | None = None) -> dict:
     """Production downside model (v1). Returns {"oos", "info", "live", "p20_5ago"} (same contract as ml2.run_ml).
 
     Full mode: walk-forward OOS (4 expanding folds, 60-session embargo) + live model (reloaded if < 6 days old).
@@ -282,19 +299,19 @@ def run_ml(P: dict, S: dict, spy: pd.Series, vix: pd.Series | None, valid: pd.Da
     """
     global CHOICE
     t0 = time.time()
-    F = build_features(P, S, spy, vix)
+    F = build_features(P, S, spy, vix, flow)
     LAB = build_labels(P, valid)
     lab_info = None
     if not light and os.environ.get("ML_LAB") == "1":
         try:
-            lab = run_lab(F, LAB, valid, P["C"], FEATS + EXTRA)
+            lab = run_lab(F, LAB, valid, P["C"], FEATS + EXTRA, FLOW)
             write_json(OUT / "_private" / "model_lab.json", lab)
             lab_info = {"status": lab.get("status"), "choice": lab.get("choice"), "secs": lab.get("secs")}
         except Exception as e:  # noqa: BLE001
             log.exception("model lab failed")
             lab_info = {"status": "failed", "error": str(e)[:200]}
     CHOICE = load_choice()
-    if CHOICE.get("features") == "xs":
+    if CHOICE.get("features") in ("xs", "xsf"):
         F = to_xs(F)
     oos, info = None, None
     if not light:

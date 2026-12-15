@@ -31,12 +31,14 @@ from sklearn.metrics import brier_score_loss, roc_auc_score
 from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import StandardScaler
 
+from .history import FLOW_MARKET
 from .util import CACHE, log
 
 CHOICE_PATH = CACHE / "mlstore" / "model_choice.json"
-MARKET = ["spy_r63", "spy_vs200", "spy_rv20", "vix"]          # same for every stock on a day: kept raw
-LAB_TARGETS = ["p10_20", "p10_60", "u60"]
+MARKET = ["spy_r63", "spy_vs200", "spy_rv20", "vix"] + FLOW_MARKET   # same for every stock on a day: kept raw
+LAB_TARGETS = ["p10_20", "p10_60", "ex20", "ex60", "u60"]
 DOWN = ["p10_20", "p10_60"]
+EXCESS = ["ex20", "ex60"]
 
 
 # ---------------------------------------------------------------- features
@@ -109,13 +111,25 @@ CANDIDATES = {
     "lgbm_xs": ("xs", "LightGBM on cross-sectional ranks"),
     "xgb_xs": ("xs", "XGBoost on cross-sectional ranks"),
     "ens_xs": ("xs", "Ensemble: mean of logreg + HGB + LightGBM + XGBoost (ranks)"),
+    "hgb_xsf": ("xsf", "HistGradientBoosting on ranks + India flow data (delivery, F&O OI, FII positioning)"),
+    "logreg_xsf": ("xsf", "Logistic regression on ranks + India flow data"),
+    "extratrees_xsf": ("xsf", "Extra-Trees on ranks + India flow data"),
+    "lgbm_xsf": ("xsf", "LightGBM on ranks + India flow data"),
+    "xgb_xsf": ("xsf", "XGBoost on ranks + India flow data"),
+    "ens_xsf": ("xsf", "Ensemble (logreg + HGB + LightGBM + XGBoost) on ranks + India flow data"),
 }
 ENS_MEMBERS = ["logreg_xs", "hgb_xs", "lgbm_xs", "xgb_xs"]
+ENS_MEMBERS_F = ["logreg_xsf", "hgb_xsf", "lgbm_xsf", "xgb_xsf"]
+ENSEMBLES = {"ens_xs": ENS_MEMBERS, "ens_xsf": ENS_MEMBERS_F}
 
 
 def make(name: str, feats: list[str] | None = None):
     if name == "vol_baseline":
         return ColumnScore((feats or []).index("vol_rv20") if feats else 0)
+    base = name[:-1] if name.endswith("_xsf") else name      # *_xsf = same model, wider feature set
+    if base == "ens_xs":
+        return Ensemble(ENSEMBLES[name])
+    name = base
     if name in ("hgb_raw", "hgb_xs"):
         return _hgb()
     if name == "logreg_xs":
@@ -129,20 +143,19 @@ def make(name: str, feats: list[str] | None = None):
         return _lgbm()
     if name == "xgb_xs":
         return _xgb()
-    if name == "ens_xs":
-        return Ensemble(ENS_MEMBERS)
     raise KeyError(name)
 
 
 def available() -> list[str]:
     names = list(CANDIDATES)
-    for n, mod in (("lgbm_xs", "lightgbm"), ("xgb_xs", "xgboost")):
+    for n, mod in (("lgbm_xs", "lightgbm"), ("xgb_xs", "xgboost"), ("lgbm_xsf", "lightgbm"), ("xgb_xsf", "xgboost")):
         try:
             __import__(mod)
         except Exception:  # noqa: BLE001
             names.remove(n)
-    if not set(ENS_MEMBERS) <= set(names):
-        names.remove("ens_xs")
+    for e, mem in ENSEMBLES.items():
+        if not set(mem) <= set(names):
+            names.remove(e)
     return names
 
 
@@ -175,12 +188,17 @@ def _logit(p):
 
 
 # ---------------------------------------------------------------- lab
-def run_lab(F_raw: dict, LAB: dict, valid: pd.DataFrame, C: pd.DataFrame, feats: list[str], n_folds: int = 6,
+def run_lab(F_raw: dict, LAB: dict, valid: pd.DataFrame, C: pd.DataFrame, feats: list[str], flow: list[str] | None = None, n_folds: int = 6,
             warmup: int = 260, min_train: int = 250, embargo: int = 60, sample_every: int = 4,
             time_budget: float = 3000.0, names: list[str] | None = None) -> dict:
     t_start = time.time()
     names = names or available()
-    fitted = [n for n in names if n != "ens_xs"]
+    flow = [k for k in (flow or []) if k in F_raw]
+    flow_cov = float(np.mean([np.isfinite(F_raw[k].values[valid.values.astype(bool)]).mean() for k in flow])) if flow else 0.0
+    if flow_cov < 0.02:      # no flow history yet: skip the flow variants
+        names = [n for n in names if CANDIDATES[n][0] != "xsf"]
+    fitted = [n for n in names if n not in ENSEMBLES]
+    fsets = {"raw": feats, "xs": feats, "xsf": feats + flow}
     F_xs = to_xs(F_raw)
     idx = valid.index
     n = len(idx)
@@ -194,8 +212,8 @@ def run_lab(F_raw: dict, LAB: dict, valid: pd.DataFrame, C: pd.DataFrame, feats:
     dd20 = LAB["p10_20"].values
     dmat = np.repeat(np.arange(n)[:, None], valid.shape[1], axis=1)
 
-    def stack(F, mask):
-        return np.column_stack([F[c].values[mask] for c in feats]).astype("float32")
+    def stack(F, mask, cols):
+        return np.column_stack([F[c].values[mask] for c in cols]).astype("float32")
 
     res = {nm: {t: {"auc": [], "auc_iso": []} for t in LAB_TARGETS} for nm in names}
     oos = {nm: {t: [] for t in LAB_TARGETS} for nm in names}       # calibrated test predictions, per fold
@@ -212,8 +230,9 @@ def run_lab(F_raw: dict, LAB: dict, valid: pd.DataFrame, C: pd.DataFrame, feats:
         sel[np.arange(warmup, train_end)[::sample_every]] = True
         mtr = V & sel[:, None] & LAB["mdd_60"].notna().values
         mte = np.zeros_like(V); mte[a:b] = V[a:b]
-        X = {"raw": stack(F_raw, mtr), "xs": stack(F_xs, mtr)}
-        Xt = {"raw": stack(F_raw, mte), "xs": stack(F_xs, mte)}
+        used = {CANDIDATES[nm][0] for nm in names}
+        X = {fs: stack(F_raw if fs == "raw" else F_xs, mtr, fsets[fs]) for fs in used}
+        Xt = {fs: stack(F_raw if fs == "raw" else F_xs, mte, fsets[fs]) for fs in used}
         d = dmat[mtr]
         test_rows.append(mte)
         folds.append({"fold": f + 1, "train": f"{idx[warmup].date()}..{idx[train_end - 1].date()}",
@@ -241,9 +260,9 @@ def run_lab(F_raw: dict, LAB: dict, valid: pd.DataFrame, C: pd.DataFrame, feats:
                     raw_t, raw_ca = None, None
                 preds[nm] = (raw_ca, raw_t)
                 log.info("lab fold %d %s %s %.1fs", f + 1, t, nm, time.time() - t0)
-            if "ens_xs" in names and all(preds.get(m_, (None, None))[1] is not None for m_ in ENS_MEMBERS):
-                preds["ens_xs"] = (np.mean([preds[m_][0] for m_ in ENS_MEMBERS], axis=0),
-                                   np.mean([preds[m_][1] for m_ in ENS_MEMBERS], axis=0))
+            for e, mem in ENSEMBLES.items():
+                if e in names and all(preds.get(m_, (None, None))[1] is not None for m_ in mem):
+                    preds[e] = (np.mean([preds[m_][0] for m_ in mem], axis=0), np.mean([preds[m_][1] for m_ in mem], axis=0))
             for nm in names:
                 raw_ca, raw_t = preds.get(nm, (None, None))
                 if raw_t is None:
@@ -265,6 +284,8 @@ def run_lab(F_raw: dict, LAB: dict, valid: pd.DataFrame, C: pd.DataFrame, feats:
     day_of_row = dmat[rows_all]
     picks = (acc[rows_all] >= 55) & (acc[rows_all] < 60)
     fr = fret20[rows_all]; dd = dd20[rows_all]
+    volr = F_raw["vol_rv20"].values[rows_all]
+    vbin = pd.qcut(pd.Series(volr).rank(method="first"), 5, labels=False).values if np.isfinite(volr).sum() > 1000 else None
     base_pick = picks & ~np.isnan(fr)
     summary = {}
     for nm in names:
@@ -279,6 +300,15 @@ def run_lab(F_raw: dict, LAB: dict, valid: pd.DataFrame, C: pd.DataFrame, feats:
                  "folds": len(r["auc"])}
             if r["auc_iso"]:
                 e["auc_isotonic"] = round(float(np.mean(r["auc_iso"])), 4)
+            if vbin is not None and t in DOWN:
+                # volatility-neutral AUC: ranking skill among stocks with the SAME volatility (quintiles), averaged
+                aucs, ws = [], []
+                for b_ in range(5):
+                    mm = ok & (vbin == b_)
+                    if mm.sum() > 500 and len(np.unique(yy[mm])) > 1:
+                        aucs.append(roc_auc_score(yy[mm], p[mm])); ws.append(mm.sum())
+                if aucs:
+                    e["auc_vol_neutral"] = round(float(np.average(aucs, weights=ws)), 4)
             if ok.sum() > 1000:
                 base = float(yy[ok].mean())
                 b1 = brier_score_loss(yy[ok], p[ok]); b0 = brier_score_loss(yy[ok], np.full(ok.sum(), base))
@@ -302,6 +332,8 @@ def run_lab(F_raw: dict, LAB: dict, valid: pd.DataFrame, C: pd.DataFrame, feats:
             s[t] = e
         if all(t in s for t in DOWN):
             s["down_auc"] = round((s["p10_20"]["auc"] + s["p10_60"]["auc"]) / 2, 4)
+        if all(t in s for t in EXCESS):
+            s["excess_auc"] = round((s["ex20"]["auc"] + s["ex60"]["auc"]) / 2, 4)
         summary[nm] = s
 
     choice = _select(summary)
@@ -310,30 +342,37 @@ def run_lab(F_raw: dict, LAB: dict, valid: pd.DataFrame, C: pd.DataFrame, feats:
            "candidates": summary, "choice": choice, "secs": round(time.time() - t_start, 1)}
     if choice.get("model"):
         CHOICE_PATH.parent.mkdir(parents=True, exist_ok=True)
-        json.dump({k: choice[k] for k in ("model", "features", "calibration", "reason", "beats_baseline")}
+        json.dump({k: choice[k] for k in ("model", "features", "calibration", "reason", "beats_baseline", "excess_auc")}
                   | {"selected_utc": out["generated_utc"], "down_auc": choice.get("down_auc"), "source": "lab"},
                   open(CHOICE_PATH, "w"), indent=1)
     return out
 
 
 def _select(summary: dict) -> dict:
-    base = summary.get("vol_baseline", {}).get("down_auc", 0.5)
+    """Score = mean of plain downside AUC and excess-drawdown AUC (where volatility has no skill).
+    Eligible = excess AUC >= 0.53 with no losing fold, and plain downside AUC not below the volatility baseline."""
+    b = summary.get("vol_baseline", {})
+    base, base_ex = b.get("down_auc", 0.5), b.get("excess_auc", 0.5)
     cands = []
     for nm, s in summary.items():
-        if nm == "vol_baseline" or "down_auc" not in s:
+        if nm == "vol_baseline" or "down_auc" not in s or "excess_auc" not in s:
             continue
         up = (s["p10_20"].get("picks") or {}).get("uplift", 0.0) or 0.0
-        cands.append((nm, s["down_auc"], s["p10_20"].get("auc_min", 0), s["p10_20"].get("brier_skill") or -1, up))
+        exmin = min(s["ex20"].get("auc_min", 0), s["ex60"].get("auc_min", 0))
+        cands.append({"nm": nm, "down": s["down_auc"], "ex": s["excess_auc"], "exmin": exmin, "up": up,
+                      "score": (s["down_auc"] + s["excess_auc"]) / 2})
     if not cands:
         return {"model": None, "reason": "no candidate produced out-of-sample scores"}
-    good = [c for c in cands if c[1] >= base + 0.01 and c[2] > 0.52 and c[3] > 0]
+    good = [c for c in cands if c["ex"] >= 0.53 and c["exmin"] > 0.5 and c["down"] >= base]
     pool = good or cands
-    best_auc = max(c[1] for c in pool)
-    near = [c for c in pool if c[1] >= best_auc - 0.005]
-    nm, auc, amin, bs, up = max(near, key=lambda c: (c[4], c[1]))
-    reason = (f"highest out-of-sample downside AUC ({auc:.3f}) vs volatility baseline {base:.3f}; "
-              f"worst fold {amin:.3f}; Brier skill {bs:.3f}; pick-filter 20d return uplift {up * 100:+.2f}%")
+    best = max(c["score"] for c in pool)
+    near = [c for c in pool if c["score"] >= best - 0.003]
+    c = max(near, key=lambda c: (c["up"], c["score"]))
+    reason = (f"best combined score {c['score']:.3f}: downside AUC {c['down']:.3f} (volatility baseline {base:.3f}), "
+              f"excess-drawdown AUC {c['ex']:.3f} (volatility {base_ex:.3f}, worst fold {c['exmin']:.3f}); "
+              f"pick-filter 20d return uplift {c['up'] * 100:+.2f}%")
     if not good:
         reason = "NO candidate cleanly beat the volatility baseline; using the best available. " + reason
-    return {"model": nm, "features": CANDIDATES[nm][0], "calibration": "sigmoid", "down_auc": auc,
-            "baseline_down_auc": base, "beats_baseline": bool(good), "reason": reason}
+    return {"model": c["nm"], "features": CANDIDATES[c["nm"]][0], "calibration": "sigmoid", "down_auc": c["down"],
+            "excess_auc": c["ex"], "baseline_down_auc": base, "baseline_excess_auc": base_ex,
+            "beats_baseline": bool(good), "reason": reason}

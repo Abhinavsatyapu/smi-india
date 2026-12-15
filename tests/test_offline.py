@@ -72,6 +72,12 @@ def test_model_lab_selects_and_production_uses_it(tmp_path, monkeypatch):
     assert lab["status"] == "ok", lab
     assert lab["choice"]["model"] and lab["choice"]["model"] != "vol_baseline"
     assert {"vol_baseline", "hgb_raw", "lgbm_xs", "xgb_xs", "ens_xs"} <= set(lab["candidates"])
+    assert {"lgbm_xsf", "ens_xsf"} <= set(lab["candidates"]), "flow-feature variants must be tested"
+    c = lab["candidates"]["lgbm_xsf"]
+    assert "ex20" in c and "excess_auc" in c and "auc_vol_neutral" in c["p10_20"]
+    rl = json.load(open(tmp_path / "data" / "runlog.json"))
+    fh = next(s for s in rl["steps"] if s["step"] == "flow_history")
+    assert fh["status"] in ("ok", "partial") and "delivery" in fh["detail"]
     choice = json.load(open(tmp_path / "cache" / "mlstore" / "model_choice.json"))
     ml = json.load(open(tmp_path / "data" / "ml.json"))
     assert ml["model_choice"]["model"] == choice["model"]

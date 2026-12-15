@@ -20,7 +20,7 @@ from datetime import datetime, timezone
 import numpy as np
 import pandas as pd
 
-from . import backtest, early as earlymod, ml as ml1, nse, signals, universe
+from . import backtest, early as earlymod, history, ml as ml1, nse, signals, universe
 from .prices import _download, drop_incomplete_session, load_prices, to_panels
 from .util import IST, OUT, RunLog, log, num, setup_logging, write_json
 
@@ -297,8 +297,21 @@ def main(argv=None) -> int:
         prev_ml = json.load(open(OUT / "ml.json")) if (OUT / "ml.json").exists() else None
     except Exception:  # noqa: BLE001
         pass
+    flow_hist = None
     try:
-        res = ml1.run_ml(P, S, b_c, vix, liquid_pit, light=args.light, force=os.environ.get("ML_FORCE_RETRAIN") == "1", prev_info=prev_ml)
+        hsess = nse.NSE()
+        budget = float(os.environ.get("HIST_BUDGET", "300" if args.light else "900"))
+        hst = history.backfill(hsess, P["C"].index[-int(os.environ.get("HIST_DAYS", "1100")):], budget_s=budget)
+        flow_hist, finfo = history.flow_panels(P["C"].index, P["C"].columns)
+        rl.step("flow_history", "ok" if finfo.get("deliv_days", 0) >= 250 else "partial",
+                f"delivery {finfo.get('deliv_days')} days, F&O OI {finfo.get('fo_days')} days, participant OI {finfo.get('poi_days')} days; "
+                f"backfill {hst.get('secs')}s, {hst.get('remaining')} files left", **{k: v for k, v in hst.items() if k != "secs"})
+    except Exception as e:  # noqa: BLE001
+        log.exception("flow history failed")
+        rl.step("flow_history", "failed", str(e)[:200])
+    try:
+        res = ml1.run_ml(P, S, b_c, vix, liquid_pit, light=args.light, force=os.environ.get("ML_FORCE_RETRAIN") == "1",
+                         prev_info=prev_ml, flow=flow_hist)
         ml_oos, ml_info, ml_live, ml_prev = res["oos"], res["info"], res["live"], res["p20_5ago"]
         ev = ml_info.get("eval", {})
         rl.step("ml_downside", "ok" if ml_info.get("status") == "ok" else "partial",
