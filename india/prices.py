@@ -74,6 +74,21 @@ def _repair_gaps(merged: pd.DataFrame, tickers: list[str], period: str) -> tuple
     return merged, info
 
 
+def _drop_thin_last_bars(df: pd.DataFrame, ratio: float = 0.8) -> tuple[pd.DataFrame, list[str]]:
+    """Yahoo sometimes publishes the newest daily bar for only part of the market. If the latest date
+    covers < 80% of the tickers the previous date covers, drop it everywhere (it is re-fetched next run)."""
+    dropped = []
+    while len(df):
+        cnt = df.groupby("date")["ticker"].nunique().sort_index()
+        if len(cnt) < 3 or cnt.iloc[-1] >= ratio * cnt.iloc[-2]:
+            break
+        d = cnt.index[-1]
+        log.warning("prices: latest bar %s covers only %d/%d tickers - using the previous session", d.date(), cnt.iloc[-1], cnt.iloc[-2])
+        dropped.append(str(d.date()))
+        df = df[df["date"] != d]
+    return df, dropped
+
+
 def drop_incomplete_session(df: pd.DataFrame) -> tuple[pd.DataFrame, str | None]:
     """If run during the NSE session (or before Yahoo settles), drop today's partial bar."""
     now = now_ist()
@@ -122,6 +137,7 @@ def load_prices(tickers: list[str], years: int = 5) -> tuple[pd.DataFrame, dict]
     cutoff = pd.Timestamp(now_ist().date()) - timedelta(days=int(years * 366))
     merged = merged[(merged["date"] >= cutoff) & merged["ticker"].isin(set(tickers))]
     merged, dropped = drop_incomplete_session(merged)
+    merged, status["dropped_thin_bars"] = _drop_thin_last_bars(merged)
     status["dropped_partial_session"] = dropped
     for c in FIELDS:
         merged[c] = merged[c].astype("float32")
