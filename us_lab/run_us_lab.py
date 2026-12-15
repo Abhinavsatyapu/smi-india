@@ -39,7 +39,7 @@ def universe() -> list[str]:
     for url, sym_col in (("https://www.nasdaqtrader.com/dynamic/SymDir/nasdaqlisted.txt", "Symbol"),
                          ("https://www.nasdaqtrader.com/dynamic/SymDir/otherlisted.txt", "ACT Symbol")):
         txt = requests.get(url, timeout=60).text
-        df = pd.read_csv(io.StringIO(txt), sep="|")
+        df = pd.read_csv(io.StringIO(txt), sep="|", dtype=str, keep_default_na=False)   # "NA" is a real ticker
         df = df[~df[sym_col].astype(str).str.startswith("File Creation")]
         df = df[(df["ETF"] == "N") & (df["Test Issue"] == "N")]
         bad = df["Security Name"].astype(str).str.contains(
