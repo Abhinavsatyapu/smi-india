@@ -67,6 +67,30 @@ class ColumnScore:
         return np.column_stack([1 - s, s])
 
 
+class DropConstant:
+    """Drops columns with < 2 distinct observed values in the training rows (e.g. F&O history before it
+    exists) and applies the same column set at predict time. Some estimators crash on such columns."""
+
+    def __init__(self, model):
+        self.model = model
+
+    def fit(self, X, y):
+        keep = []
+        for j in range(X.shape[1]):
+            col = X[:, j]
+            col = col[np.isfinite(col)]
+            keep.append(col.size > 0 and np.unique(col[:5000] if col.size > 5000 else col).size > 1
+                        or (col.size > 5000 and np.nanstd(col) > 0))
+        self.keep = np.array(keep, dtype=bool)
+        if not self.keep.any():
+            self.keep[:] = True
+        self.model.fit(X[:, self.keep], y)
+        return self
+
+    def predict_proba(self, X):
+        return self.model.predict_proba(X[:, self.keep])
+
+
 class Ensemble:
     def __init__(self, names: list[str]):
         self.names = names
@@ -126,6 +150,11 @@ ENSEMBLES = {"ens_xs": ENS_MEMBERS, "ens_xsf": ENS_MEMBERS_F}
 def make(name: str, feats: list[str] | None = None):
     if name == "vol_baseline":
         return ColumnScore((feats or []).index("vol_rv20") if feats else 0)
+    m = _make(name)
+    return m if isinstance(m, Ensemble) else DropConstant(m)
+
+
+def _make(name: str):
     base = name[:-1] if name.endswith("_xsf") else name      # *_xsf = same model, wider feature set
     if base == "ens_xs":
         return Ensemble(ENSEMBLES[name])
