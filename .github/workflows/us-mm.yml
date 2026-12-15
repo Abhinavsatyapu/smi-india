@@ -1,0 +1,44 @@
+name: us-multi-model-engine
+
+# Research only: multi-model engine (boosting, forests, ranker, HMM regime, stacking) on US stocks (public data) on this free public runner.
+# Does not read or change the private US SMI repo. Publishes aggregate scores to the us-mm-status branch.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ["us_lab/mm_engine.py", "us_lab/run_mm.py", ".github/workflows/us-mm.yml"]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: us-mm
+  cancel-in-progress: true
+
+jobs:
+  lab:
+    runs-on: ubuntu-latest
+    timeout-minutes: 330
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: requirements.txt
+      - name: Install
+        run: pip install -r requirements.txt catboost==1.2.10 hmmlearn==0.3.3
+      - name: Run US model lab
+        env:
+          SMI_CACHE: /tmp/uscache
+          SMI_OUT: /tmp/usout
+        run: python3 -W ignore us_lab/run_mm.py
+      - name: Publish scores (no market data)
+        if: always()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          rm -rf /tmp/uls && mkdir /tmp/uls
+          [ -f us_mm.json ] && cp us_mm.json /tmp/uls/us_mm.json || echo '{"status":"failed","run":"'"$GITHUB_RUN_ID"'"}' > /tmp/uls/us_mm.json
+          cd /tmp/uls && git init -q -b us-mm-status && git config user.name smi-india-bot && git config user.email smi-india-bot@users.noreply.github.com
+          git add -A && git commit -qm "us mm run ${GITHUB_RUN_ID}" && git push -q -f "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" us-mm-status

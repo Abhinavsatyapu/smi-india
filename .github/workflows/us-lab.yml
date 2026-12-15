@@ -4,9 +4,6 @@ name: us-model-lab
 # Does not read or change the private US SMI repo. Publishes aggregate scores to the us-lab-status branch.
 on:
   workflow_dispatch:
-  push:
-    branches: [main]
-    paths: ["us_lab/**", ".github/workflows/us-lab.yml"]
 
 permissions:
   contents: write

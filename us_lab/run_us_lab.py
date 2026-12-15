@@ -51,7 +51,7 @@ def universe() -> list[str]:
     return sorted(set(out))
 
 
-def main():
+def prepare():
     tick = universe()
     log("universe", len(tick))
     long = _download(tick, f"{YEARS}y", chunk=150, pause=1.0)
@@ -85,12 +85,19 @@ def main():
         F.pop(k, None)
     LAB = ml.build_labels(P, valid)
     log("features + labels done")
+    info = {"listed_common": len(tick), "with_prices": int(len(bars)), "liquid_now": int(len(keep)),
+            "days": int(len(idx)), "start": str(idx[0].date()), "end": str(idx[-1].date())}
+    return P, S, spy, vix, valid, F, LAB, info
+
+
+def main():
+    P, S, spy, vix, valid, F, LAB, info = prepare()
+    C = P["C"]
     names = [n for n in model_lab.available() if model_lab.CANDIDATES[n][0] != "xsf"]
     res = model_lab.run_lab(F, LAB, valid, C, ml.FEATS + ml.EXTRA, [], n_folds=int(os.environ.get("US_FOLDS", "5")),
                             sample_every=int(os.environ.get("US_SAMPLE", "12")), time_budget=float(os.environ.get("US_BUDGET", "12600")),
                             names=names)
-    res["universe"] = {"listed_common": len(tick), "with_prices": int(len(bars)), "liquid_now": int(len(keep)),
-                       "days": int(len(idx)), "start": str(idx[0].date()), "end": str(idx[-1].date())}
+    res["universe"] = info
     res["note"] = "hgb_raw = US production v1 design (HistGradientBoosting, raw features). Sector RS = market median."
     res["generated_utc"] = datetime.now(timezone.utc).isoformat(timespec="seconds")
     json.dump(res, open("us_lab.json", "w"), indent=1, default=str)
