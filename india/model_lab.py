@@ -349,30 +349,41 @@ def run_lab(F_raw: dict, LAB: dict, valid: pd.DataFrame, C: pd.DataFrame, feats:
 
 
 def _select(summary: dict) -> dict:
-    """Score = mean of plain downside AUC and excess-drawdown AUC (where volatility has no skill).
-    Eligible = excess AUC >= 0.53 with no losing fold, and plain downside AUC not below the volatility baseline."""
+    """Pick the model with the most skill BEYOND volatility.
+
+    Score = mean of: plain downside AUC (p10_20/p10_60), excess-drawdown AUC, and the volatility-neutral AUCs
+    (ranking skill among stocks of the same volatility). Volatility is scored in whichever direction helps it
+    (low volatility predicts excess drawdowns), so the baselines are honest. Eligible = beats the volatility
+    baseline on the combined score, has volatility-neutral skill, and no excess-drawdown fold below 0.5."""
+    def parts(s):
+        vn = [s[t].get("auc_vol_neutral") for t in DOWN if s.get(t, {}).get("auc_vol_neutral") is not None]
+        ex = s.get("excess_auc")
+        return s.get("down_auc"), ex, (float(np.mean(vn)) if vn else None)
     b = summary.get("vol_baseline", {})
-    base, base_ex = b.get("down_auc", 0.5), b.get("excess_auc", 0.5)
+    bd, bex, bvn = parts(b)
+    bex = max(bex, 1 - bex) if bex is not None else 0.5
+    bvn = max(bvn, 1 - bvn) if bvn is not None else 0.5
+    base_score = float(np.mean([bd or 0.5, bex, bvn]))
     cands = []
     for nm, s in summary.items():
-        if nm == "vol_baseline" or "down_auc" not in s or "excess_auc" not in s:
+        if nm == "vol_baseline":
             continue
-        up = (s["p10_20"].get("picks") or {}).get("uplift", 0.0) or 0.0
+        d, ex, vn = parts(s)
+        if d is None or ex is None or vn is None:
+            continue
         exmin = min(s["ex20"].get("auc_min", 0), s["ex60"].get("auc_min", 0))
-        cands.append({"nm": nm, "down": s["down_auc"], "ex": s["excess_auc"], "exmin": exmin, "up": up,
-                      "score": (s["down_auc"] + s["excess_auc"]) / 2})
+        up = (s["p10_20"].get("picks") or {}).get("uplift", 0.0) or 0.0
+        cands.append({"nm": nm, "down": d, "ex": ex, "vn": vn, "exmin": exmin, "up": up, "score": float(np.mean([d, ex, vn]))})
     if not cands:
         return {"model": None, "reason": "no candidate produced out-of-sample scores"}
-    good = [c for c in cands if c["ex"] >= 0.53 and c["exmin"] > 0.5 and c["down"] >= base]
+    good = [c for c in cands if c["score"] > base_score + 0.01 and c["vn"] > 0.52 and c["exmin"] > 0.5]
     pool = good or cands
-    best = max(c["score"] for c in pool)
-    near = [c for c in pool if c["score"] >= best - 0.003]
-    c = max(near, key=lambda c: (c["up"], c["score"]))
-    reason = (f"best combined score {c['score']:.3f}: downside AUC {c['down']:.3f} (volatility baseline {base:.3f}), "
-              f"excess-drawdown AUC {c['ex']:.3f} (volatility {base_ex:.3f}, worst fold {c['exmin']:.3f}); "
-              f"pick-filter 20d return uplift {c['up'] * 100:+.2f}%")
+    c = max(pool, key=lambda c: (round(c["score"], 3), c["up"]))
+    reason = (f"best combined score {c['score']:.3f} vs volatility {base_score:.3f}: downside AUC {c['down']:.3f} "
+              f"(vol {bd:.3f}), excess-drawdown AUC {c['ex']:.3f} (vol {bex:.3f}), volatility-neutral AUC {c['vn']:.3f} "
+              f"(vol {bvn:.3f}); pick-filter 20d return uplift {c['up'] * 100:+.2f}%")
     if not good:
         reason = "NO candidate cleanly beat the volatility baseline; using the best available. " + reason
     return {"model": c["nm"], "features": CANDIDATES[c["nm"]][0], "calibration": "sigmoid", "down_auc": c["down"],
-            "excess_auc": c["ex"], "baseline_down_auc": base, "baseline_excess_auc": base_ex,
+            "excess_auc": c["ex"], "vol_neutral_auc": c["vn"], "score": c["score"], "baseline_score": base_score,
             "beats_baseline": bool(good), "reason": reason}
