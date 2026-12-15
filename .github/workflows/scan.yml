@@ -85,6 +85,8 @@ jobs:
             rm -rf datacache/site-data && mkdir -p datacache/site-data && cp -r web/data/. datacache/site-data/
             echo "ok=1" >> $GITHUB_OUTPUT
           else
+            cp web/data/runlog.json /tmp/rejected-runlog.json 2>/dev/null || true
+            cp web/data/_private/model_lab.json /tmp/rejected-lab.json 2>/dev/null || true
             echo "::warning::new scan failed validation - redeploying the previous data with the current code"
             rm -rf web/data && mkdir -p web/data && { [ -d /tmp/prev-data ] && cp -r /tmp/prev-data/. web/data/ || true; }
             echo "ok=0" >> $GITHUB_OUTPUT
@@ -125,7 +127,10 @@ jobs:
               out["deploy_log_tail"] = [re.sub(r"[A-Za-z0-9_-]{32,}", "<redacted>", l)[:300] for l in log[-60:]]
           except Exception: out["deploy_log_tail"] = []
           try:
-              lab = json.load(open("web/data/_private/model_lab.json"))
+              rr = json.load(open("/tmp/rejected-runlog.json")); out["rejected_scan_steps"] = [{"step": s["step"], "status": s["status"], "detail": s.get("detail", "")[:220]} for s in rr["steps"] if not re.search("backtest|rule_set", s["step"])]
+          except Exception: pass
+          try:
+              lab = json.load(open("web/data/_private/model_lab.json") if os.path.exists("web/data/_private/model_lab.json") else open("/tmp/rejected-lab.json"))
               out["model_lab"] = {"status": lab.get("status"), "secs": lab.get("secs"), "folds": lab.get("folds"), "choice": lab.get("choice"),
                                   "candidates": lab.get("candidates")}
           except Exception: pass

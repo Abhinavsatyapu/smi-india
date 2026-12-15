@@ -49,6 +49,31 @@ def _download(tickers: list[str], period: str, chunk: int = 100, pause: float = 
     return out
 
 
+def _repair_gaps(merged: pd.DataFrame, tickers: list[str], period: str) -> tuple[pd.DataFrame, dict]:
+    """Yahoo sometimes returns truncated series inside big batches (rate limiting). Re-fetch, in small
+    slow batches, every ticker whose last bar lags the market's latest bar by more than a week or that
+    came back empty. Genuinely suspended/delisted stocks stay lagging after one retry, which is fine."""
+    if merged.empty:
+        return merged, {"lagging": 0}
+    last = merged.groupby("ticker")["date"].max()
+    gmax = merged["date"].max()
+    lagging = last[last < gmax - pd.Timedelta(days=7)].index.tolist()
+    missing = sorted(set(tickers) - set(last.index))
+    todo = lagging + missing
+    info = {"lagging": len(lagging), "missing": len(missing)}
+    if not todo:
+        return merged, info
+    log.info("prices: re-fetching %d lagging/missing tickers in small batches", len(todo))
+    fix = _download(todo, period, chunk=20, pause=2.0)
+    if len(fix):
+        flast = fix.groupby("ticker")["date"].max()
+        good = flast[flast >= gmax - pd.Timedelta(days=7)].index
+        fix = fix[fix["ticker"].isin(good)]
+        merged = pd.concat([merged[~merged["ticker"].isin(good)], fix], ignore_index=True)
+        info["repaired"] = int(len(good))
+    return merged, info
+
+
 def drop_incomplete_session(df: pd.DataFrame) -> tuple[pd.DataFrame, str | None]:
     """If run during the NSE session (or before Yahoo settles), drop today's partial bar."""
     now = now_ist()
@@ -93,6 +118,7 @@ def load_prices(tickers: list[str], years: int = 5) -> tuple[pd.DataFrame, dict]
     else:
         merged = _download(tickers, full)
         status["mode"] = "full"
+    merged, status["gap_repair"] = _repair_gaps(merged, tickers, full)
     cutoff = pd.Timestamp(now_ist().date()) - timedelta(days=int(years * 366))
     merged = merged[(merged["date"] >= cutoff) & merged["ticker"].isin(set(tickers))]
     merged, dropped = drop_incomplete_session(merged)

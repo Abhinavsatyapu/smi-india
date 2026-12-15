@@ -254,7 +254,7 @@ def main(argv=None) -> int:
     long, pst = load_prices(uni["yahoo"].tolist())
     rl.step("prices", "ok" if pst["tickers_with_data"] > 0.7 * len(uni) else "partial",
             f"{pst['tickers_with_data']}/{len(uni)} tickers with OHLCV, last bar {pst['last_bar']}", **pst)
-    bl = _download(list(INDICES), "3y", chunk=20, pause=0.5)
+    bl = _download(list(INDICES), "5y", chunk=5, pause=1.0)
     bl, _ = drop_incomplete_session(bl)
     bc = bl.pivot(index="date", columns="ticker", values="Close").sort_index()
     bo = bl.pivot(index="date", columns="ticker", values="Open").sort_index()
@@ -276,7 +276,8 @@ def main(argv=None) -> int:
             "passed": int(len(keep))}
     P = {k: v[keep] for k, v in P.items()}
     liquid_pit = (P["C"] >= MIN_PRICE) & ((P["C"] * P["V"]).rolling(50, min_periods=30).median() >= MIN_TURNOVER)
-    rl.step("liquidity_filter", "ok", f"{len(keep)} pass price>=Rs20, median turnover>=Rs3 cr, >=150 bars", **filt)
+    rl.step("liquidity_filter", "ok", f"{len(keep)} pass price>=Rs20, median turnover>=Rs3 cr, >=150 bars (of {filt['with_data']}: "
+            f"{filt['price_lt_20']} under Rs20, {filt['turnover_lt_3cr']} low turnover, {filt['history_lt_150_bars']} short history)", **filt)
     meta_u = uni.set_index("yahoo").reindex(keep)
     # sector RS: each stock vs its NSE-industry median 63d return (equal-weight peer group)
     r63 = P["C"] / P["C"].shift(63) - 1
