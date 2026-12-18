@@ -1,0 +1,168 @@
+{
+ "run_id": "50389833977",
+ "job": "refresh",
+ "sha": "011964326214e255f9fb87bdb8879b2e8b9b9b29",
+ "validate_ok": "1",
+ "steps": [
+  {
+   "step": "universe",
+   "status": "ok",
+   "detail": "2658 NSE EQ/BE listings"
+  },
+  {
+   "step": "prices",
+   "status": "ok",
+   "detail": "2652/2658 tickers with OHLCV, last bar 2026-12-17"
+  },
+  {
+   "step": "benchmarks",
+   "status": "ok",
+   "detail": "15/15 index series; benchmark Nifty 500"
+  },
+  {
+   "step": "liquidity_filter",
+   "status": "ok",
+   "detail": "1078 pass price>=Rs20, median turnover>=Rs3 cr, >=150 bars (of 2652: 340 under Rs20, 1439 low turnover, 349 short history)"
+  },
+  {
+   "step": "signals",
+   "status": "ok",
+   "detail": "8 accumulation + 8 distribution components"
+  },
+  {
+   "step": "flow_history",
+   "status": "ok",
+   "detail": "delivery 1103 days, F&O OI 606 days, participant OI 1104 days; backfill 0.1s, 0 files left"
+  },
+  {
+   "step": "ml_downside",
+   "status": "ok",
+   "detail": "model ens_xs; OOS P(>=10% drop 20d) AUC 0.518; live model loaded"
+  },
+  {
+   "step": "nse_delivery",
+   "status": "ok",
+   "detail": "{\"status\": \"ok\", \"sessions\": 30, \"latest\": \"2026-12-18\", \"oldest\": \"2026-11-09\"}"
+  },
+  {
+   "step": "nse_bulk_block_deals",
+   "status": "ok",
+   "detail": "{\"status\": \"ok\", \"rows\": 942, \"bulk\": \"archive (today) 165 rows\", \"block\": \"archive (today) 20 rows\"}"
+  },
+  {
+   "step": "nse_fii_dii",
+   "status": "ok",
+   "detail": "{\"status\": \"ok\", \"latest\": \"2026-12-18\", \"days\": 5}"
+  },
+  {
+   "step": "nse_participant_oi",
+   "status": "ok",
+   "detail": "{\"status\": \"ok\", \"sessions\": 10, \"latest\": \"2026-12-18\"}"
+  },
+  {
+   "step": "nse_fo_oi",
+   "status": "ok",
+   "detail": "{\"status\": \"ok\", \"sessions\": 7, \"latest\": \"2026-12-18\"}"
+  },
+  {
+   "step": "nse_insider_pit",
+   "status": "failed",
+   "detail": "{\"status\": \"failed\"}"
+  },
+  {
+   "step": "nse_sast",
+   "status": "failed",
+   "detail": "{\"status\": \"failed\"}"
+  },
+  {
+   "step": "nse_shareholding_pledge",
+   "status": "ok",
+   "detail": "{\"status\": \"ok\", \"symbols\": 175, \"requested\": 220, \"secs\": 420}"
+  },
+  {
+   "step": "flow_scores",
+   "status": "ok",
+   "detail": "6 stocks with smart-money flow score >= 25"
+  },
+  {
+   "step": "early_signals",
+   "status": "ok",
+   "detail": "6 early patterns; 1 industry groups turning up"
+  }
+ ],
+ "meta": {
+  "generated_utc": "2026-12-18T21:35:57+00:00",
+  "asof_bar": "2026-12-17",
+  "mode": "light",
+  "regime_label": "Bullish trend",
+  "passed": 1078
+ },
+ "deploy_log_tail": [
+  "+ /data/detail/BALUFORGE.json",
+  "+ /data/detail/ADANIPORTS.json",
+  "+ /data/detail/WAAREEENER.json",
+  "+ /data/detail/AXISBANK.json",
+  "+ /data/detail/INDIGO.json",
+  "+ /data/detail/BOSCHLTD.json",
+  "+ /data/detail/MANAKCOAT.json",
+  "+ /data/watch.json",
+  "+ /data/runlog.json",
+  "+ /data/detail/EMBDL.json",
+  "+ /data/detail/ASIANTILES.json",
+  "+ /data/detail/EQUITASBNK.json",
+  "+ /data/detail/JAYNECOIND.json",
+  "+ /data/detail/ABLBL.json",
+  "+ /data/detail/DBOL.json",
+  "+ /data/detail/TRUALT.json",
+  "+ /data/detail/SGFIN.json",
+  "+ /data/detail/CENTURYPLY.json",
+  "+ /data/detail/CAPILLARY.json",
+  "+ /data/detail/JSLL.json",
+  "+ /data/detail/VIPIND.json",
+  "+ /data/detail/APOLLOPIPE.json",
+  "+ /data/detail/MEDPLUS.json",
+  "+ /data/detail/INTELLECT.json",
+  "+ /data/detail/KIRIINDUS.json",
+  "+ /data/detail/AWFIS.json",
+  "+ /data/detail/AEQUS.json",
+  "+ /data/detail/CAMLINFINE.json",
+  "+ /data/detail/INNOVACAP.json",
+  "+ /data/detail/JSWDULUX.json",
+  "+ /data/detail/COHANCE.json",
+  "+ /data/detail/CUPID.json",
+  "+ /data/detail/UPL.json",
+  "+ /data/detail/MAHLOG.json",
+  "+ /data/detail/GROWW.json",
+  "+ /data/detail/ROSSTECH.json",
+  "+ /data/detail/SCI.json",
+  "+ /data/detail/INDUSINDBK.json",
+  "+ /data/detail/JWL.json",
+  "+ /data/detail/GANDHAR.json",
+  "+ /data/detail/HAPPSTMNDS.json",
+  "+ /data/detail/CASTROLIND.json",
+  "   (truncating changed assets log, set `WRANGLER_LOG=debug` environment variable to see full diff)",
+  "Uploaded 66 of 198 assets",
+  "Uploaded 132 of 198 assets",
+  "Uploaded 198 of 198 assets",
+  "\u2728 Success! Uploaded 198 files (932 already uploaded) (1.48 sec)",
+  "",
+  "Total Upload: 18.98 KiB / gzip: 7.32 KiB",
+  "Worker Startup Time: 2 ms",
+  "Your Worker has access to the following bindings:",
+  "Binding                          Resource         ",
+  "env.DB (smi-india-live)          D1 Database      ",
+  "env.ASSETS                       Assets           ",
+  "",
+  "Uploaded smi-india (4.33 sec)",
+  "Deployed smi-india triggers (1.23 sec)",
+  "  https://smi-india.satyapuabhinav1609.workers.dev",
+  "  schedule: * * * * *",
+  "Current Version ID: <redacted>"
+ ],
+ "probe": [
+  "accounts visible to token: 1",
+  "token verify: {\"success\": true, \"errors\": []}",
+  "probe US worker settings (read): {\"success\": true, \"errors\": []}",
+  "smi-india exists? http 200 {\"success\": true, \"errors\": []}"
+ ]
+}
