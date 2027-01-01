@@ -1,0 +1,1121 @@
+{
+ "run_id": "53211919447",
+ "job": "refresh",
+ "sha": "011964326214e255f9fb87bdb8879b2e8b9b9b29",
+ "validate_ok": "1",
+ "steps": [
+  {
+   "step": "universe",
+   "status": "ok",
+   "detail": "2669 NSE EQ/BE listings"
+  },
+  {
+   "step": "prices",
+   "status": "ok",
+   "detail": "2664/2669 tickers with OHLCV, last bar 2026-12-31"
+  },
+  {
+   "step": "benchmarks",
+   "status": "ok",
+   "detail": "15/15 index series; benchmark Nifty 500"
+  },
+  {
+   "step": "liquidity_filter",
+   "status": "ok",
+   "detail": "1059 pass price>=Rs20, median turnover>=Rs3 cr, >=150 bars (of 2664: 360 under Rs20, 1460 low turnover, 362 short history)"
+  },
+  {
+   "step": "signals",
+   "status": "ok",
+   "detail": "8 accumulation + 8 distribution components"
+  },
+  {
+   "step": "flow_history",
+   "status": "ok",
+   "detail": "delivery 1112 days, F&O OI 615 days, participant OI 1113 days; backfill 0.0s, 0 files left"
+  },
+  {
+   "step": "ml_downside",
+   "status": "ok",
+   "detail": "model xgb_xs; OOS P(>=10% drop 20d) AUC 0.532; live model loaded"
+  },
+  {
+   "step": "nse_delivery",
+   "status": "ok",
+   "detail": "{\"status\": \"ok\", \"sessions\": 30, \"latest\": \"2027-01-01\", \"oldest\": \"2026-11-23\"}"
+  },
+  {
+   "step": "nse_bulk_block_deals",
+   "status": "ok",
+   "detail": "{\"status\": \"ok\", \"rows\": 2514, \"bulk\": \"archive (today) 168 rows\", \"block\": \"archive (today) 17 rows\"}"
+  },
+  {
+   "step": "nse_fii_dii",
+   "status": "ok",
+   "detail": "{\"status\": \"ok\", \"latest\": \"2027-01-01\", \"days\": 14}"
+  },
+  {
+   "step": "nse_participant_oi",
+   "status": "ok",
+   "detail": "{\"status\": \"ok\", \"sessions\": 10, \"latest\": \"2027-01-01\"}"
+  },
+  {
+   "step": "nse_fo_oi",
+   "status": "ok",
+   "detail": "{\"status\": \"ok\", \"sessions\": 7, \"latest\": \"2027-01-01\"}"
+  },
+  {
+   "step": "nse_insider_pit",
+   "status": "failed",
+   "detail": "{\"status\": \"failed\"}"
+  },
+  {
+   "step": "nse_sast",
+   "status": "failed",
+   "detail": "{\"status\": \"failed\"}"
+  },
+  {
+   "step": "nse_shareholding_pledge",
+   "status": "ok",
+   "detail": "{\"status\": \"ok\", \"symbols\": 216, \"requested\": 220, \"secs\": 275}"
+  },
+  {
+   "step": "flow_scores",
+   "status": "ok",
+   "detail": "13 stocks with smart-money flow score >= 25"
+  },
+  {
+   "step": "early_signals",
+   "status": "ok",
+   "detail": "6 early patterns; 1 industry groups turning up"
+  }
+ ],
+ "meta": {
+  "generated_utc": "2027-01-01T23:06:18+00:00",
+  "asof_bar": "2026-12-31",
+  "mode": "light",
+  "regime_label": "Bullish trend",
+  "passed": 1059
+ },
+ "deploy_log_tail": [
+  "+ /data/detail/VIPIND.json",
+  "+ /data/detail/PCBL.json",
+  "+ /data/detail/BORORENEW.json",
+  "+ /data/detail/MAYURUNIQ.json",
+  "+ /data/detail/SIGNATURE.json",
+  "+ /data/detail/JASH.json",
+  "+ /data/detail/RPTECH.json",
+  "+ /data/detail/WINDLAS.json",
+  "+ /data/detail/SPANDANA.json",
+  "+ /data/detail/KRBL.json",
+  "+ /data/detail/MANYAVAR.json",
+  "+ /data/detail/JSL.json",
+  "+ /data/detail/UTTAMSUGAR.json",
+  "+ /data/detail/DBREALTY.json",
+  "+ /data/detail/SURAKSHA.json",
+  "+ /data/detail/HDBFS.json",
+  "+ /data/detail/HERITGFOOD.json",
+  "+ /data/detail/CRAMC.json",
+  "+ /data/detail/GNFC.json",
+  "+ /data/detail/BLUEJET.json",
+  "+ /data/detail/PFOCUS.json",
+  "+ /data/detail/ACMESOLAR.json",
+  "+ /data/detail/POLYPLEX.json",
+  "+ /data/detail/TIPSMUSIC.json",
+  "+ /data/detail/TITAGARH.json",
+  "+ /data/detail/EPL.json",
+  "+ /data/detail/GOKEX.json",
+  "+ /data/detail/HEGAM.json",
+  "+ /data/detail/CAPACITE.json",
+  "+ /data/detail/SFL.json",
+  "+ /data/detail/ARE&M.json",
+  "+ /data/detail/KSCL.json",
+  "+ /data/detail/E2E.json",
+  "+ /data/detail/CEIGALL.json",
+  "+ /data/detail/JUSTDIAL.json",
+  "+ /data/detail/POCL.json",
+  "+ /data/detail/ASTERDM.json",
+  "+ /data/detail/PARKHOSPS.json",
+  "+ /data/detail/MIDHANI.json",
+  "+ /data/detail/THELEELA.json",
+  "+ /data/detail/MANINFRA.json",
+  "+ /data/detail/RESPONIND.json",
+  "   (truncating changed assets log, set `WRANGLER_LOG=debug` environment variable to see full diff)",
+  "Uploaded 316 of 948 assets",
+  "Uploaded 632 of 948 assets",
+  "Uploaded 948 of 948 assets",
+  "\u2728 Success! Uploaded 948 files (192 already uploaded) (3.23 sec)",
+  "",
+  "Total Upload: 18.98 KiB / gzip: 7.32 KiB",
+  "Worker Startup Time: 1 ms",
+  "Your Worker has access to the following bindings:",
+  "Binding                          Resource         ",
+  "env.DB (smi-india-live)          D1 Database      ",
+  "env.ASSETS                       Assets           ",
+  "",
+  "Uploaded smi-india (6.03 sec)",
+  "Deployed smi-india triggers (0.54 sec)",
+  "  https://smi-india.satyapuabhinav1609.workers.dev",
+  "  schedule: * * * * *",
+  "Current Version ID: <redacted>"
+ ],
+ "model_lab": {
+  "status": "ok",
+  "secs": 1005.2,
+  "folds": [
+   {
+    "fold": 1,
+    "train": "2023-01-10..2024-01-15",
+    "test": "2024-04-18..2024-09-25",
+    "train_rows": 42341,
+    "test_rows": 90694
+   },
+   {
+    "fold": 2,
+    "train": "2023-01-10..2024-07-01",
+    "test": "2024-09-26..2025-03-05",
+    "train_rows": 63946,
+    "test_rows": 93345
+   },
+   {
+    "fold": 3,
+    "train": "2023-01-10..2024-12-10",
+    "test": "2025-03-06..2025-08-18",
+    "train_rows": 87572,
+    "test_rows": 95470
+   },
+   {
+    "fold": 4,
+    "train": "2023-01-10..2025-05-23",
+    "test": "2025-08-19..2026-01-29",
+    "train_rows": 111133,
+    "test_rows": 98351
+   },
+   {
+    "fold": 5,
+    "train": "2023-01-10..2025-10-31",
+    "test": "2026-01-30..2026-07-15",
+    "train_rows": 135587,
+    "test_rows": 106377
+   },
+   {
+    "fold": 6,
+    "train": "2023-01-10..2026-04-17",
+    "test": "2026-07-16..2026-12-24",
+    "train_rows": 160141,
+    "test_rows": 114840
+   }
+  ],
+  "choice": {
+   "model": "xgb_xs",
+   "features": "xs",
+   "calibration": "sigmoid",
+   "down_auc": 0.5786,
+   "excess_auc": 0.7086,
+   "vol_neutral_auc": 0.4943,
+   "score": 0.5938,
+   "baseline_score": 0.5921,
+   "beats_baseline": false,
+   "reason": "NO candidate cleanly beat the volatility baseline; using the best available. best combined score 0.594 vs volatility 0.592: downside AUC 0.579 (vol 0.574), excess-drawdown AUC 0.709 (vol 0.688), volatility-neutral AUC 0.494 (vol 0.514); pick-filter 20d return uplift -0.03%"
+  },
+  "candidates": {
+   "vol_baseline": {
+    "desc": "Baseline: rank by 20-day realised volatility (no ML)",
+    "features": "raw",
+    "p10_20": {
+     "auc": 0.593,
+     "auc_min": 0.5697,
+     "folds": 6,
+     "auc_vol_neutral": 0.5024,
+     "brier_skill": -0.032,
+     "base_rate": 0.3216,
+     "top_decile_rate": 0.389,
+     "picks": {
+      "n_all": 17604,
+      "n_kept": 9801,
+      "ret20_all": 0.0027,
+      "ret20_kept": 0.0034,
+      "dd10_rate_all": 0.3487,
+      "dd10_rate_kept": 0.2985,
+      "win_all": 0.4647,
+      "win_kept": 0.4745,
+      "uplift": 0.0007
+     }
+    },
+    "p10_60": {
+     "auc": 0.5559,
+     "auc_min": 0.5179,
+     "folds": 6,
+     "auc_vol_neutral": 0.4694,
+     "brier_skill": -0.0855,
+     "base_rate": 0.5822,
+     "top_decile_rate": 0.4728
+    },
+    "ex20": {
+     "auc": 0.3297,
+     "auc_min": 0.3085,
+     "folds": 6,
+     "brier_skill": 0.0441,
+     "base_rate": 0.1996,
+     "top_decile_rate": 0.3597
+    },
+    "ex60": {
+     "auc": 0.2948,
+     "auc_min": 0.2197,
+     "folds": 6,
+     "brier_skill": 0.0562,
+     "base_rate": 0.1996,
+     "top_decile_rate": 0.3758
+    },
+    "u60": {
+     "auc": 0.5922,
+     "auc_min": 0.5425,
+     "folds": 6,
+     "brier_skill": 0.007,
+     "base_rate": 0.1006,
+     "top_decile_rate": 0.1487
+    },
+    "down_auc": 0.5744,
+    "excess_auc": 0.3123
+   },
+   "hgb_raw": {
+    "desc": "HistGradientBoosting on raw features (previous production model)",
+    "features": "raw",
+    "p10_20": {
+     "auc": 0.5427,
+     "auc_min": 0.4263,
+     "folds": 6,
+     "auc_isotonic": 0.5417,
+     "auc_vol_neutral": 0.5097,
+     "brier_skill": -0.0599,
+     "base_rate": 0.3216,
+     "top_decile_rate": 0.3728,
+     "picks": {
+      "n_all": 17604,
+      "n_kept": 11649,
+      "ret20_all": 0.0027,
+      "ret20_kept": 0.0025,
+      "dd10_rate_all": 0.3487,
+      "dd10_rate_kept": 0.3157,
+      "win_all": 0.4647,
+      "win_kept": 0.4699,
+      "uplift": -0.0002
+     }
+    },
+    "p10_60": {
+     "auc": 0.5454,
+     "auc_min": 0.4657,
+     "folds": 6,
+     "auc_isotonic": 0.5437,
+     "auc_vol_neutral": 0.4673,
+     "brier_skill": -0.1036,
+     "base_rate": 0.5822,
+     "top_decile_rate": 0.4574
+    },
+    "ex20": {
+     "auc": 0.6823,
+     "auc_min": 0.6583,
+     "folds": 6,
+     "auc_isotonic": 0.6816,
+     "brier_skill": 0.065,
+     "base_rate": 0.1996,
+     "top_decile_rate": 0.403
+    },
+    "ex60": {
+     "auc": 0.7078,
+     "auc_min": 0.6497,
+     "folds": 6,
+     "auc_isotonic": 0.707,
+     "brier_skill": 0.0771,
+     "base_rate": 0.1996,
+     "top_decile_rate": 0.4268
+    },
+    "u60": {
+     "auc": 0.6105,
+     "auc_min": 0.5251,
+     "folds": 6,
+     "auc_isotonic": 0.6079,
+     "brier_skill": 0.012,
+     "base_rate": 0.1006,
+     "top_decile_rate": 0.1691
+    },
+    "down_auc": 0.544,
+    "excess_auc": 0.695
+   },
+   "hgb_xs": {
+    "desc": "HistGradientBoosting on cross-sectional ranks",
+    "features": "xs",
+    "p10_20": {
+     "auc": 0.5781,
+     "auc_min": 0.4625,
+     "folds": 6,
+     "auc_isotonic": 0.575,
+     "auc_vol_neutral": 0.5056,
+     "brier_skill": -0.0762,
+     "base_rate": 0.3216,
+     "top_decile_rate": 0.4122,
+     "picks": {
+      "n_all": 17604,
+      "n_kept": 11224,
+      "ret20_all": 0.0027,
+      "ret20_kept": 0.0018,
+      "dd10_rate_all": 0.3487,
+      "dd10_rate_kept": 0.3083,
+      "win_all": 0.4647,
+      "win_kept": 0.4698,
+      "uplift": -0.0009
+     }
+    },
+    "p10_60": {
+     "auc": 0.556,
+     "auc_min": 0.4815,
+     "folds": 6,
+     "auc_isotonic": 0.5461,
+     "auc_vol_neutral": 0.482,
+     "brier_skill": -0.0941,
+     "base_rate": 0.5822,
+     "top_decile_rate": 0.5872
+    },
+    "ex20": {
+     "auc": 0.6897,
+     "auc_min": 0.6708,
+     "folds": 6,
+     "auc_isotonic": 0.6892,
+     "brier_skill": 0.0709,
+     "base_rate": 0.1996,
+     "top_decile_rate": 0.4031
+    },
+    "ex60": {
+     "auc": 0.7163,
+     "auc_min": 0.6686,
+     "folds": 6,
+     "auc_isotonic": 0.7156,
+     "brier_skill": 0.0877,
+     "base_rate": 0.1996,
+     "top_decile_rate": 0.4331
+    },
+    "u60": {
+     "auc": 0.6139,
+     "auc_min": 0.5394,
+     "folds": 6,
+     "auc_isotonic": 0.6117,
+     "brier_skill": 0.0137,
+     "base_rate": 0.1006,
+     "top_decile_rate": 0.1662
+    },
+    "down_auc": 0.5671,
+    "excess_auc": 0.703
+   },
+   "logreg_xs": {
+    "desc": "Regularised logistic regression on cross-sectional ranks",
+    "features": "xs",
+    "p10_20": {
+     "auc": 0.5784,
+     "auc_min": 0.5071,
+     "folds": 6,
+     "auc_isotonic": 0.5734,
+     "auc_vol_neutral": 0.4698,
+     "brier_skill": -0.0937,
+     "base_rate": 0.3216,
+     "top_decile_rate": 0.3276,
+     "picks": {
+      "n_all": 17604,
+      "n_kept": 10875,
+      "ret20_all": 0.0027,
+      "ret20_kept": 0.0036,
+      "dd10_rate_all": 0.3487,
+      "dd10_rate_kept": 0.294,
+      "win_all": 0.4647,
+      "win_kept": 0.4807,
+      "uplift": 0.0009
+     }
+    },
+    "p10_60": {
+     "auc": 0.5444,
+     "auc_min": 0.4429,
+     "folds": 6,
+     "auc_isotonic": 0.5495,
+     "auc_vol_neutral": 0.4549,
+     "brier_skill": -0.1288,
+     "base_rate": 0.5822,
+     "top_decile_rate": 0.6508
+    },
+    "ex20": {
+     "auc": 0.7023,
+     "auc_min": 0.6878,
+     "folds": 6,
+     "auc_isotonic": 0.7015,
+     "brier_skill": 0.0802,
+     "base_rate": 0.1996,
+     "top_decile_rate": 0.4207
+    },
+    "ex60": {
+     "auc": 0.7317,
+     "auc_min": 0.6773,
+     "folds": 6,
+     "auc_isotonic": 0.7308,
+     "brier_skill": 0.1003,
+     "base_rate": 0.1996,
+     "top_decile_rate": 0.4475
+    },
+    "u60": {
+     "auc": 0.6378,
+     "auc_min": 0.5455,
+     "folds": 6,
+     "auc_isotonic": 0.6361,
+     "brier_skill": 0.0232,
+     "base_rate": 0.1006,
+     "top_decile_rate": 0.191
+    },
+    "down_auc": 0.5614,
+    "excess_auc": 0.717
+   },
+   "extratrees_xs": {
+    "desc": "Extra-Trees forest on cross-sectional ranks",
+    "features": "xs",
+    "p10_20": {
+     "auc": 0.5936,
+     "auc_min": 0.5285,
+     "folds": 6,
+     "auc_isotonic": 0.5924,
+     "auc_vol_neutral": 0.5005,
+     "brier_skill": -0.039,
+     "base_rate": 0.3216,
+     "top_decile_rate": 0.4011,
+     "picks": {
+      "n_all": 17604,
+      "n_kept": 9367,
+      "ret20_all": 0.0027,
+      "ret20_kept": 0.0031,
+      "dd10_rate_all": 0.3487,
+      "dd10_rate_kept": 0.2847,
+      "win_all": 0.4647,
+      "win_kept": 0.4809,
+      "uplift": 0.0004
+     }
+    },
+    "p10_60": {
+     "auc": 0.5485,
+     "auc_min": 0.4637,
+     "folds": 6,
+     "auc_isotonic": 0.5491,
+     "auc_vol_neutral": 0.4486,
+     "brier_skill": -0.1372,
+     "base_rate": 0.5822,
+     "top_decile_rate": 0.4572
+    },
+    "ex20": {
+     "auc": 0.691,
+     "auc_min": 0.6729,
+     "folds": 6,
+     "auc_isotonic": 0.6904,
+     "brier_skill": 0.0721,
+     "base_rate": 0.1996,
+     "top_decile_rate": 0.4129
+    },
+    "ex60": {
+     "auc": 0.7227,
+     "auc_min": 0.6546,
+     "folds": 6,
+     "auc_isotonic": 0.7217,
+     "brier_skill": 0.091,
+     "base_rate": 0.1996,
+     "top_decile_rate": 0.4366
+    },
+    "u60": {
+     "auc": 0.6347,
+     "auc_min": 0.5439,
+     "folds": 6,
+     "auc_isotonic": 0.6314,
+     "brier_skill": 0.0207,
+     "base_rate": 0.1006,
+     "top_decile_rate": 0.1865
+    },
+    "down_auc": 0.5711,
+    "excess_auc": 0.7068
+   },
+   "lgbm_xs": {
+    "desc": "LightGBM on cross-sectional ranks",
+    "features": "xs",
+    "p10_20": {
+     "auc": 0.5902,
+     "auc_min": 0.4921,
+     "folds": 6,
+     "auc_isotonic": 0.5887,
+     "auc_vol_neutral": 0.5088,
+     "brier_skill": -0.0648,
+     "base_rate": 0.3216,
+     "top_decile_rate": 0.4202,
+     "picks": {
+      "n_all": 17604,
+      "n_kept": 11174,
+      "ret20_all": 0.0027,
+      "ret20_kept": 0.0022,
+      "dd10_rate_all": 0.3487,
+      "dd10_rate_kept": 0.3023,
+      "win_all": 0.4647,
+      "win_kept": 0.4721,
+      "uplift": -0.0005
+     }
+    },
+    "p10_60": {
+     "auc": 0.5594,
+     "auc_min": 0.4773,
+     "folds": 6,
+     "auc_isotonic": 0.5509,
+     "auc_vol_neutral": 0.472,
+     "brier_skill": -0.1063,
+     "base_rate": 0.5822,
+     "top_decile_rate": 0.5515
+    },
+    "ex20": {
+     "auc": 0.6911,
+     "auc_min": 0.6724,
+     "folds": 6,
+     "auc_isotonic": 0.6904,
+     "brier_skill": 0.0719,
+     "base_rate": 0.1996,
+     "top_decile_rate": 0.4051
+    },
+    "ex60": {
+     "auc": 0.7191,
+     "auc_min": 0.6735,
+     "folds": 6,
+     "auc_isotonic": 0.7181,
+     "brier_skill": 0.0905,
+     "base_rate": 0.1996,
+     "top_decile_rate": 0.4388
+    },
+    "u60": {
+     "auc": 0.6202,
+     "auc_min": 0.5454,
+     "folds": 6,
+     "auc_isotonic": 0.6181,
+     "brier_skill": 0.0148,
+     "base_rate": 0.1006,
+     "top_decile_rate": 0.1718
+    },
+    "down_auc": 0.5748,
+    "excess_auc": 0.7051
+   },
+   "xgb_xs": {
+    "desc": "XGBoost on cross-sectional ranks",
+    "features": "xs",
+    "p10_20": {
+     "auc": 0.5945,
+     "auc_min": 0.4982,
+     "folds": 6,
+     "auc_isotonic": 0.5923,
+     "auc_vol_neutral": 0.5141,
+     "brier_skill": -0.067,
+     "base_rate": 0.3216,
+     "top_decile_rate": 0.4241,
+     "picks": {
+      "n_all": 17604,
+      "n_kept": 10916,
+      "ret20_all": 0.0027,
+      "ret20_kept": 0.0024,
+      "dd10_rate_all": 0.3487,
+      "dd10_rate_kept": 0.3033,
+      "win_all": 0.4647,
+      "win_kept": 0.4738,
+      "uplift": -0.0003
+     }
+    },
+    "p10_60": {
+     "auc": 0.5627,
+     "auc_min": 0.4794,
+     "folds": 6,
+     "auc_isotonic": 0.5578,
+     "auc_vol_neutral": 0.4745,
+     "brier_skill": -0.0904,
+     "base_rate": 0.5822,
+     "top_decile_rate": 0.5798
+    },
+    "ex20": {
+     "auc": 0.6944,
+     "auc_min": 0.6759,
+     "folds": 6,
+     "auc_isotonic": 0.6937,
+     "brier_skill": 0.0749,
+     "base_rate": 0.1996,
+     "top_decile_rate": 0.412
+    },
+    "ex60": {
+     "auc": 0.7228,
+     "auc_min": 0.6757,
+     "folds": 6,
+     "auc_isotonic": 0.7215,
+     "brier_skill": 0.0936,
+     "base_rate": 0.1996,
+     "top_decile_rate": 0.4414
+    },
+    "u60": {
+     "auc": 0.6275,
+     "auc_min": 0.5454,
+     "folds": 6,
+     "auc_isotonic": 0.6253,
+     "brier_skill": 0.016,
+     "base_rate": 0.1006,
+     "top_decile_rate": 0.1754
+    },
+    "down_auc": 0.5786,
+    "excess_auc": 0.7086
+   },
+   "ens_xs": {
+    "desc": "Ensemble: mean of logreg + HGB + LightGBM + XGBoost (ranks)",
+    "features": "xs",
+    "p10_20": {
+     "auc": 0.592,
+     "auc_min": 0.4922,
+     "folds": 6,
+     "auc_isotonic": 0.5893,
+     "auc_vol_neutral": 0.4959,
+     "brier_skill": -0.0782,
+     "base_rate": 0.3216,
+     "top_decile_rate": 0.4069,
+     "picks": {
+      "n_all": 17604,
+      "n_kept": 11019,
+      "ret20_all": 0.0027,
+      "ret20_kept": 0.0024,
+      "dd10_rate_all": 0.3487,
+      "dd10_rate_kept": 0.299,
+      "win_all": 0.4647,
+      "win_kept": 0.4744,
+      "uplift": -0.0003
+     }
+    },
+    "p10_60": {
+     "auc": 0.564,
+     "auc_min": 0.4821,
+     "folds": 6,
+     "auc_isotonic": 0.5584,
+     "auc_vol_neutral": 0.4708,
+     "brier_skill": -0.0931,
+     "base_rate": 0.5822,
+     "top_decile_rate": 0.603
+    },
+    "ex20": {
+     "auc": 0.6982,
+     "auc_min": 0.6839,
+     "folds": 6,
+     "auc_isotonic": 0.6976,
+     "brier_skill": 0.0778,
+     "base_rate": 0.1996,
+     "top_decile_rate": 0.4161
+    },
+    "ex60": {
+     "auc": 0.7267,
+     "auc_min": 0.6777,
+     "folds": 6,
+     "auc_isotonic": 0.7261,
+     "brier_skill": 0.0971,
+     "base_rate": 0.1996,
+     "top_decile_rate": 0.446
+    },
+    "u60": {
+     "auc": 0.6306,
+     "auc_min": 0.5474,
+     "folds": 6,
+     "auc_isotonic": 0.6282,
+     "brier_skill": 0.0181,
+     "base_rate": 0.1006,
+     "top_decile_rate": 0.1801
+    },
+    "down_auc": 0.578,
+    "excess_auc": 0.7125
+   },
+   "hgb_xsf": {
+    "desc": "HistGradientBoosting on ranks + India flow data (delivery, F&O OI, FII positioning)",
+    "features": "xsf",
+    "p10_20": {
+     "auc": 0.5824,
+     "auc_min": 0.4985,
+     "folds": 6,
+     "auc_isotonic": 0.5669,
+     "auc_vol_neutral": 0.5005,
+     "brier_skill": -0.0696,
+     "base_rate": 0.3216,
+     "top_decile_rate": 0.4037,
+     "picks": {
+      "n_all": 17604,
+      "n_kept": 11713,
+      "ret20_all": 0.0027,
+      "ret20_kept": 0.0017,
+      "dd10_rate_all": 0.3487,
+      "dd10_rate_kept": 0.3101,
+      "win_all": 0.4647,
+      "win_kept": 0.4711,
+      "uplift": -0.001
+     }
+    },
+    "p10_60": {
+     "auc": 0.5604,
+     "auc_min": 0.4882,
+     "folds": 6,
+     "auc_isotonic": 0.5567,
+     "auc_vol_neutral": 0.4498,
+     "brier_skill": -0.1489,
+     "base_rate": 0.5822,
+     "top_decile_rate": 0.5181
+    },
+    "ex20": {
+     "auc": 0.6908,
+     "auc_min": 0.6663,
+     "folds": 6,
+     "auc_isotonic": 0.69,
+     "brier_skill": 0.0723,
+     "base_rate": 0.1996,
+     "top_decile_rate": 0.4089
+    },
+    "ex60": {
+     "auc": 0.7165,
+     "auc_min": 0.673,
+     "folds": 6,
+     "auc_isotonic": 0.716,
+     "brier_skill": 0.0895,
+     "base_rate": 0.1996,
+     "top_decile_rate": 0.4377
+    },
+    "u60": {
+     "auc": 0.6019,
+     "auc_min": 0.5353,
+     "folds": 6,
+     "auc_isotonic": 0.6009,
+     "brier_skill": 0.0094,
+     "base_rate": 0.1006,
+     "top_decile_rate": 0.1577
+    },
+    "down_auc": 0.5714,
+    "excess_auc": 0.7036
+   },
+   "logreg_xsf": {
+    "desc": "Logistic regression on ranks + India flow data",
+    "features": "xsf",
+    "p10_20": {
+     "auc": 0.5888,
+     "auc_min": 0.4884,
+     "folds": 6,
+     "auc_isotonic": 0.5726,
+     "auc_vol_neutral": 0.4834,
+     "brier_skill": -0.1053,
+     "base_rate": 0.3216,
+     "top_decile_rate": 0.3375,
+     "picks": {
+      "n_all": 17604,
+      "n_kept": 10922,
+      "ret20_all": 0.0027,
+      "ret20_kept": 0.0038,
+      "dd10_rate_all": 0.3487,
+      "dd10_rate_kept": 0.2904,
+      "win_all": 0.4647,
+      "win_kept": 0.4819,
+      "uplift": 0.0011
+     }
+    },
+    "p10_60": {
+     "auc": 0.5583,
+     "auc_min": 0.4632,
+     "folds": 6,
+     "auc_isotonic": 0.5517,
+     "auc_vol_neutral": 0.4525,
+     "brier_skill": -0.122,
+     "base_rate": 0.5822,
+     "top_decile_rate": 0.6529
+    },
+    "ex20": {
+     "auc": 0.703,
+     "auc_min": 0.6873,
+     "folds": 6,
+     "auc_isotonic": 0.7023,
+     "brier_skill": 0.081,
+     "base_rate": 0.1996,
+     "top_decile_rate": 0.4241
+    },
+    "ex60": {
+     "auc": 0.7324,
+     "auc_min": 0.678,
+     "folds": 6,
+     "auc_isotonic": 0.7317,
+     "brier_skill": 0.1017,
+     "base_rate": 0.1996,
+     "top_decile_rate": 0.4496
+    },
+    "u60": {
+     "auc": 0.6341,
+     "auc_min": 0.5405,
+     "folds": 6,
+     "auc_isotonic": 0.6328,
+     "brier_skill": 0.0209,
+     "base_rate": 0.1006,
+     "top_decile_rate": 0.1854
+    },
+    "down_auc": 0.5736,
+    "excess_auc": 0.7177
+   },
+   "extratrees_xsf": {
+    "desc": "Extra-Trees on ranks + India flow data",
+    "features": "xsf",
+    "p10_20": {
+     "auc": 0.5755,
+     "auc_min": 0.4722,
+     "folds": 6,
+     "auc_isotonic": 0.5556,
+     "auc_vol_neutral": 0.4761,
+     "brier_skill": -0.065,
+     "base_rate": 0.3216,
+     "top_decile_rate": 0.3735,
+     "picks": {
+      "n_all": 17604,
+      "n_kept": 9622,
+      "ret20_all": 0.0027,
+      "ret20_kept": 0.0039,
+      "dd10_rate_all": 0.3487,
+      "dd10_rate_kept": 0.285,
+      "win_all": 0.4647,
+      "win_kept": 0.4827,
+      "uplift": 0.0012
+     }
+    },
+    "p10_60": {
+     "auc": 0.5435,
+     "auc_min": 0.4836,
+     "folds": 6,
+     "auc_isotonic": 0.5401,
+     "auc_vol_neutral": 0.4336,
+     "brier_skill": -0.2185,
+     "base_rate": 0.5822,
+     "top_decile_rate": 0.4686
+    },
+    "ex20": {
+     "auc": 0.6904,
+     "auc_min": 0.6718,
+     "folds": 6,
+     "auc_isotonic": 0.6896,
+     "brier_skill": 0.0717,
+     "base_rate": 0.1996,
+     "top_decile_rate": 0.4104
+    },
+    "ex60": {
+     "auc": 0.7226,
+     "auc_min": 0.6547,
+     "folds": 6,
+     "auc_isotonic": 0.7219,
+     "brier_skill": 0.091,
+     "base_rate": 0.1996,
+     "top_decile_rate": 0.4343
+    },
+    "u60": {
+     "auc": 0.635,
+     "auc_min": 0.5435,
+     "folds": 6,
+     "auc_isotonic": 0.6323,
+     "brier_skill": 0.0207,
+     "base_rate": 0.1006,
+     "top_decile_rate": 0.1875
+    },
+    "down_auc": 0.5595,
+    "excess_auc": 0.7065
+   },
+   "lgbm_xsf": {
+    "desc": "LightGBM on ranks + India flow data",
+    "features": "xsf",
+    "p10_20": {
+     "auc": 0.5898,
+     "auc_min": 0.5085,
+     "folds": 6,
+     "auc_isotonic": 0.5786,
+     "auc_vol_neutral": 0.5025,
+     "brier_skill": -0.0666,
+     "base_rate": 0.3216,
+     "top_decile_rate": 0.3875,
+     "picks": {
+      "n_all": 17604,
+      "n_kept": 11544,
+      "ret20_all": 0.0027,
+      "ret20_kept": 0.0029,
+      "dd10_rate_all": 0.3487,
+      "dd10_rate_kept": 0.3071,
+      "win_all": 0.4647,
+      "win_kept": 0.4738,
+      "uplift": 0.0002
+     }
+    },
+    "p10_60": {
+     "auc": 0.5673,
+     "auc_min": 0.4893,
+     "folds": 6,
+     "auc_isotonic": 0.5631,
+     "auc_vol_neutral": 0.4595,
+     "brier_skill": -0.148,
+     "base_rate": 0.5822,
+     "top_decile_rate": 0.5576
+    },
+    "ex20": {
+     "auc": 0.6933,
+     "auc_min": 0.6683,
+     "folds": 6,
+     "auc_isotonic": 0.6926,
+     "brier_skill": 0.0745,
+     "base_rate": 0.1996,
+     "top_decile_rate": 0.4146
+    },
+    "ex60": {
+     "auc": 0.7188,
+     "auc_min": 0.6758,
+     "folds": 6,
+     "auc_isotonic": 0.7181,
+     "brier_skill": 0.0918,
+     "base_rate": 0.1996,
+     "top_decile_rate": 0.4416
+    },
+    "u60": {
+     "auc": 0.6078,
+     "auc_min": 0.5398,
+     "folds": 6,
+     "auc_isotonic": 0.607,
+     "brier_skill": 0.0111,
+     "base_rate": 0.1006,
+     "top_decile_rate": 0.1606
+    },
+    "down_auc": 0.5786,
+    "excess_auc": 0.7061
+   },
+   "xgb_xsf": {
+    "desc": "XGBoost on ranks + India flow data",
+    "features": "xsf",
+    "p10_20": {
+     "auc": 0.5858,
+     "auc_min": 0.4858,
+     "folds": 6,
+     "auc_isotonic": 0.5757,
+     "auc_vol_neutral": 0.4982,
+     "brier_skill": -0.0681,
+     "base_rate": 0.3216,
+     "top_decile_rate": 0.4035,
+     "picks": {
+      "n_all": 17604,
+      "n_kept": 11494,
+      "ret20_all": 0.0027,
+      "ret20_kept": 0.0028,
+      "dd10_rate_all": 0.3487,
+      "dd10_rate_kept": 0.304,
+      "win_all": 0.4647,
+      "win_kept": 0.4738,
+      "uplift": 0.0001
+     }
+    },
+    "p10_60": {
+     "auc": 0.5661,
+     "auc_min": 0.4893,
+     "folds": 6,
+     "auc_isotonic": 0.5589,
+     "auc_vol_neutral": 0.4652,
+     "brier_skill": -0.1437,
+     "base_rate": 0.5822,
+     "top_decile_rate": 0.5762
+    },
+    "ex20": {
+     "auc": 0.6952,
+     "auc_min": 0.6694,
+     "folds": 6,
+     "auc_isotonic": 0.6946,
+     "brier_skill": 0.0758,
+     "base_rate": 0.1996,
+     "top_decile_rate": 0.4159
+    },
+    "ex60": {
+     "auc": 0.7223,
+     "auc_min": 0.6772,
+     "folds": 6,
+     "auc_isotonic": 0.7216,
+     "brier_skill": 0.0943,
+     "base_rate": 0.1996,
+     "top_decile_rate": 0.4432
+    },
+    "u60": {
+     "auc": 0.615,
+     "auc_min": 0.5392,
+     "folds": 6,
+     "auc_isotonic": 0.6143,
+     "brier_skill": 0.0129,
+     "base_rate": 0.1006,
+     "top_decile_rate": 0.166
+    },
+    "down_auc": 0.5759,
+    "excess_auc": 0.7087
+   },
+   "ens_xsf": {
+    "desc": "Ensemble (logreg + HGB + LightGBM + XGBoost) on ranks + India flow data",
+    "features": "xsf",
+    "p10_20": {
+     "auc": 0.5919,
+     "auc_min": 0.501,
+     "folds": 6,
+     "auc_isotonic": 0.5808,
+     "auc_vol_neutral": 0.4955,
+     "brier_skill": -0.079,
+     "base_rate": 0.3216,
+     "top_decile_rate": 0.3939,
+     "picks": {
+      "n_all": 17604,
+      "n_kept": 11390,
+      "ret20_all": 0.0027,
+      "ret20_kept": 0.0029,
+      "dd10_rate_all": 0.3487,
+      "dd10_rate_kept": 0.2991,
+      "win_all": 0.4647,
+      "win_kept": 0.4764,
+      "uplift": 0.0002
+     }
+    },
+    "p10_60": {
+     "auc": 0.5682,
+     "auc_min": 0.4992,
+     "folds": 6,
+     "auc_isotonic": 0.565,
+     "auc_vol_neutral": 0.4543,
+     "brier_skill": -0.1576,
+     "base_rate": 0.5822,
+     "top_decile_rate": 0.5364
+    },
+    "ex20": {
+     "auc": 0.6998,
+     "auc_min": 0.6804,
+     "folds": 6,
+     "auc_isotonic": 0.6991,
+     "brier_skill": 0.0796,
+     "base_rate": 0.1996,
+     "top_decile_rate": 0.4218
+    },
+    "ex60": {
+     "auc": 0.7272,
+     "auc_min": 0.6807,
+     "folds": 6,
+     "auc_isotonic": 0.7265,
+     "brier_skill": 0.0988,
+     "base_rate": 0.1996,
+     "top_decile_rate": 0.4498
+    },
+    "u60": {
+     "auc": 0.6217,
+     "auc_min": 0.5414,
+     "folds": 6,
+     "auc_isotonic": 0.6199,
+     "brier_skill": 0.0148,
+     "base_rate": 0.1006,
+     "top_decile_rate": 0.17
+    },
+    "down_auc": 0.58,
+    "excess_auc": 0.7135
+   }
+  }
+ },
+ "probe": [
+  "accounts visible to token: 1",
+  "token verify: {\"success\": true, \"errors\": []}",
+  "probe US worker settings (read): {\"success\": true, \"errors\": []}",
+  "smi-india exists? http 200 {\"success\": true, \"errors\": []}"
+ ]
+}
